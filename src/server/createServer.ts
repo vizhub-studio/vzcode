@@ -397,7 +397,7 @@ export const createVZCodeServer = (
       shareDBDoc.submitOp(
         operation,
         { source: 'filesystem' },
-        (error: Error | null) => {
+        (error) => {
           if (error) reject(error);
           else resolve();
         },

@@ -26,6 +26,7 @@ export {
 export type { PreviewMode } from './SplitPaneResizeContext';
 export { useSubmitOperation } from './useSubmitOperation';
 export { shouldTriggerRun } from './shouldTriggerRun';
+export { assignUserColor } from './presenceColor';
 export { mergeFileChanges } from 'editcodewithai';
 
 export * from './Icons';

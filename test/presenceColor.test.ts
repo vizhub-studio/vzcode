@@ -10,11 +10,21 @@ describe('public presence color utility', () => {
 
   it('preserves deterministic RGB values and the existing lightness', () => {
     const hash = new ColorHash({ lightness: 0.75 });
-    for (const name of ['Curran', 'Adam', 'Collaborator', '李', '']) {
+    for (const name of [
+      'Curran',
+      'Adam',
+      'Collaborator',
+      '李',
+      '',
+    ]) {
       const expected = hash.rgb(name).join(',');
       expect(assignUserColor(name)).toBe(expected);
-      expect(assignUserColor(name)).toBe(assignUserColor(name));
-      const channels = assignUserColor(name).split(',').map(Number);
+      expect(assignUserColor(name)).toBe(
+        assignUserColor(name),
+      );
+      const channels = assignUserColor(name)
+        .split(',')
+        .map(Number);
       expect(channels).toHaveLength(3);
       for (const channel of channels) {
         expect(Number.isInteger(channel)).toBe(true);

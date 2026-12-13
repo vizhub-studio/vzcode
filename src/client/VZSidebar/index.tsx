@@ -603,7 +603,7 @@ export const VZSidebar = ({
                 if (roster.length > 1)
                   picker.current?.showModal();
                 else toggleAutoFollow();
-              }
+              }}
             >
               <PinSVG />
             </button>

@@ -6,6 +6,7 @@ import {
   Pane,
   PaneId,
   PresenceIndicator,
+  PresenceId,
   SearchFileVisibility,
   SearchResults,
   ShareDBDoc,
@@ -160,6 +161,8 @@ export type VZCodeContextValue = {
   setHoveredItemId: (itemId: ItemId | null) => void;
 
   enableAutoFollow: boolean;
+  followedPresenceId: PresenceId | null;
+  followPresence: (id: PresenceId | null) => void;
   toggleAutoFollow: () => void;
 
   updatePresenceIndicator: (

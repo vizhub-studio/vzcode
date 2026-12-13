@@ -1,30 +1,29 @@
-import { VZAction, VZState } from '.';
+import type { VZAction, VZState } from '.';
 
 export const updatePresenceIndicatorReducer = (
   state: VZState,
   action: VZAction,
 ): VZState => {
-  if (action.type === 'update_presence_indicator') {
-    // True if there's already an entry for this user.
-    const needsUpdate =
-      state.sidebarPresenceIndicators.find(
-        (d) =>
-          d.username === action.presenceIndicator.username,
-      );
-
+  const roster = state.sidebarPresenceIndicators;
+  if (action.type === 'reset_presence') {
+    return { ...state, sidebarPresenceIndicators: [] };
+  }
+  if (action.type === 'presence_left') {
     return {
       ...state,
-      sidebarPresenceIndicators: needsUpdate
-        ? state.sidebarPresenceIndicators.map((d) =>
-            d.username === action.presenceIndicator.username
-              ? action.presenceIndicator
-              : d,
-          )
-        : [
-            ...state.sidebarPresenceIndicators,
-            action.presenceIndicator,
-          ],
+      sidebarPresenceIndicators: roster.filter(
+        (p) => p.presenceId !== action.id,
+      ),
     };
   }
-  return state;
+  if (action.type !== 'update_presence_indicator')
+    return state;
+
+  const next = action.presenceIndicator;
+  const index = roster.findIndex(
+    (p) => p.presenceId === next.presenceId,
+  );
+  const updated = roster.slice();
+  updated[index < 0 ? updated.length : index] = next;
+  return { ...state, sidebarPresenceIndicators: updated };
 };

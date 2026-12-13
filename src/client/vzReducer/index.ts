@@ -2,6 +2,7 @@ import {
   Pane,
   PaneId,
   PresenceIndicator,
+  PresenceId,
   SearchFileVisibility,
   SearchResults,
   ShareDBDoc,
@@ -81,10 +82,8 @@ export type VZState = {
   // The username of the current user.
   username: Username;
 
-  // True if "auto-follow" is enabled.
-  // This is a feature that automatically scrolls the editor to the
-  // currently active remote user's cursor position.
-  enableAutoFollow: boolean;
+  // Local to this document and viewer.
+  followedPresenceId: PresenceId | null;
 
   // The list of remote users and which file they have open,
   // for presence display in the sidebar.
@@ -201,6 +200,9 @@ export type VZAction =
   // `toggle_auto_follow`
   //  * Toggles the auto-follow feature.
   | { type: 'toggle_auto_follow' }
+  | { type: 'follow'; id: PresenceId | null }
+  | { type: 'presence_left'; id: PresenceId }
+  | { type: 'reset_presence' }
 
   // `update_presence_indicator
   //  * Updates a single presence indicator
@@ -234,8 +236,8 @@ const reducers = [
   setIsDocOpenReducer,
   editorNoLongerWantsFocusReducer,
   setUsernameReducer,
-  toggleAutoFollowReducer,
   updatePresenceIndicatorReducer,
+  toggleAutoFollowReducer,
   splitCurrentPaneReducer,
 ];
 

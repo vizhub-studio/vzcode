@@ -122,7 +122,7 @@ export const useVZCodeState = ({
     isDocOpen,
     editorWantsFocus,
     username,
-    enableAutoFollow,
+    followedPresenceId,
     sidebarPresenceIndicators,
     aiChatMode,
   } = state;
@@ -159,6 +159,7 @@ export const useVZCodeState = ({
     editorNoLongerWantsFocus,
     setUsername,
     toggleAutoFollow,
+    followPresence,
     updatePresenceIndicator,
     splitCurrentPane,
   } = useActions(dispatch);
@@ -263,9 +264,10 @@ export const useVZCodeState = ({
   // Handle presence-based auto-following
   usePresenceAutoFollow({
     docPresence,
-    enableAutoFollow,
-    openTab,
-    activePane,
+    dispatch,
+    connected,
+    localId: localPresence?.id,
+    files,
   });
 
   // Livekit Voice Chat Modal
@@ -481,8 +483,10 @@ export const useVZCodeState = ({
     hoveredItemId,
     setHoveredItemId,
 
-    enableAutoFollow,
+    enableAutoFollow: followedPresenceId !== null,
+    followedPresenceId,
     toggleAutoFollow,
+    followPresence,
     updatePresenceIndicator,
     sidebarPresenceIndicators,
     splitCurrentPane,

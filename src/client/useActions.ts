@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { ThemeLabel } from './themes';
 import {
   PresenceIndicator,
+  PresenceId,
   SearchFileVisibility,
   ShareDBDoc,
   TabState,
@@ -235,6 +236,11 @@ export const useActions = (
     [dispatch],
   );
 
+  const followPresence = useCallback(
+    (id: PresenceId | null) => dispatch({ type: 'follow', id }),
+    [dispatch],
+  );
+
   const toggleAutoFollow = useCallback(() => {
     dispatch({
       type: 'toggle_auto_follow',
@@ -282,6 +288,7 @@ export const useActions = (
     editorNoLongerWantsFocus,
     setUsername,
     toggleAutoFollow,
+    followPresence,
     updatePresenceIndicator,
     splitCurrentPane,
   };

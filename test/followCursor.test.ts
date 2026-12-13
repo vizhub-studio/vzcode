@@ -8,16 +8,22 @@ afterEach(() => {
 it('waits for the target file and cancels obsolete frames', () => {
   const frames = new Map<number, FrameRequestCallback>();
   let next = 0;
-  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-    frames.set(++next, cb);
-    return next;
-  });
+  vi.stubGlobal(
+    'requestAnimationFrame',
+    (cb: FrameRequestCallback) => {
+      frames.set(++next, cb);
+      return next;
+    },
+  );
   vi.stubGlobal('cancelAnimationFrame', (id: number) => {
     frames.delete(id);
   });
   const scroll = vi.fn();
   const target = {
-    presenceId: 'one', username: 'Ada', fileId: 'b', cursor: 7,
+    presenceId: 'one',
+    username: 'Ada',
+    fileId: 'b',
+    cursor: 7,
   };
   followCursor(target, 'a', scroll);
   followCursor(undefined, 'b', scroll);

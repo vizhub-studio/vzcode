@@ -266,11 +266,18 @@ export const getOrCreateEditor = async ({
   if (stopFollowing) {
     extensions.push(
       EditorView.updateListener.of((update) => {
-        if (update.transactions.some((tr) =>
-          ['input', 'delete', 'undo', 'redo', 'move'].some(
-            (event) => tr.isUserEvent(event),
-          ),
-        )) stopFollowing();
+        if (
+          update.transactions.some((tr) =>
+            [
+              'input',
+              'delete',
+              'undo',
+              'redo',
+              'move',
+            ].some((event) => tr.isUserEvent(event)),
+          )
+        )
+          stopFollowing();
       }),
     );
   }

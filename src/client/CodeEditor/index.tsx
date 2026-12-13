@@ -8,7 +8,10 @@ import {
 } from 'react';
 import { Username } from '../../types';
 import { followCursor } from './followCursor';
-import { editorCacheKey, EditorCacheValue } from '../useEditorCache';
+import {
+  editorCacheKey,
+  EditorCacheValue,
+} from '../useEditorCache';
 import { getOrCreateEditor } from './getOrCreateEditor';
 import { VZCodeContext } from '../VZCodeContext';
 import { InteractRule } from '@replit/codemirror-interact';
@@ -195,8 +198,10 @@ export const CodeEditor = ({
     if (editorCache.get(key) !== editorCacheValue) return;
     const view = editorCacheValue.editor;
     return followCursor(target, fileId, (position) => {
-      if (view.dom.isConnected &&
-          position <= view.state.doc.length) {
+      if (
+        view.dom.isConnected &&
+        position <= view.state.doc.length
+      ) {
         view.dispatch({
           effects: EditorView.scrollIntoView(position),
         });
@@ -220,8 +225,12 @@ export const CodeEditor = ({
     <div
       className="vz-code-editor"
       ref={codeEditorRef}
-      onBeforeInputCapture={target ? stopFollowing : undefined}
-      onPointerDownCapture={target ? stopFollowing : undefined}
+      onBeforeInputCapture={
+        target ? stopFollowing : undefined
+      }
+      onPointerDownCapture={
+        target ? stopFollowing : undefined
+      }
       tabIndex={-1}
     />
   );

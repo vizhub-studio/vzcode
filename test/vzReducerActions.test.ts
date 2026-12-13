@@ -129,67 +129,93 @@ describe('vzReducer actions', () => {
     presenceId: string,
     fileId: string,
     cursor = 1,
-  ) => vzReducer(state, {
-    type: 'update_presence_indicator',
-    presenceIndicator: {
-      presenceId, username: 'Ada', fileId, cursor,
-    },
-  });
+  ) =>
+    vzReducer(state, {
+      type: 'update_presence_indicator',
+      presenceIndicator: {
+        presenceId,
+        username: 'Ada',
+        fileId,
+        cursor,
+      },
+    });
 
   it('only toggles on with one live collaborator', () => {
     const toggle = { type: 'toggle_auto_follow' } as const;
-    expect(vzReducer(base(), toggle).followedPresenceId)
-      .toBeNull();
+    expect(
+      vzReducer(base(), toggle).followedPresenceId,
+    ).toBeNull();
     const one = receive(withTabs(['a']), 'one', 'b');
     const on = vzReducer(one, toggle);
     expect(on.followedPresenceId).toBe('one');
     expect(leaf(on).activeFileId).toBe('b');
     expect(leaf(on).tabList).toContainEqual({
-      fileId: 'b', isTransient: true,
+      fileId: 'b',
+      isTransient: true,
     });
-    expect(vzReducer(on, toggle).followedPresenceId)
-      .toBeNull();
+    expect(
+      vzReducer(on, toggle).followedPresenceId,
+    ).toBeNull();
     const two = receive(one, 'two', 'c');
-    expect(vzReducer(two, toggle).followedPresenceId)
-      .toBeNull();
+    expect(
+      vzReducer(two, toggle).followedPresenceId,
+    ).toBeNull();
   });
 
   it('keeps same-name sessions independent across switches', () => {
     const one = receive(withTabs(['a']), 'one', 'b');
     const two = receive(one, 'two', 'c');
     expect(two.sidebarPresenceIndicators).toHaveLength(2);
-    const on = vzReducer(two, { type: 'follow', id: 'one' });
+    const on = vzReducer(two, {
+      type: 'follow',
+      id: 'one',
+    });
     const other = receive(on, 'two', 'd');
     expect(other.pane).toBe(on.pane);
-    expect(other.sidebarPresenceIndicators[0])
-      .toBe(on.sidebarPresenceIndicators[0]);
+    expect(other.sidebarPresenceIndicators[0]).toBe(
+      on.sidebarPresenceIndicators[0],
+    );
     const moved = receive(other, 'one', 'e');
     expect(leaf(moved).activeFileId).toBe('e');
     const switched = vzReducer(moved, {
-      type: 'follow', id: 'two',
+      type: 'follow',
+      id: 'two',
     });
     expect(leaf(switched).activeFileId).toBe('d');
-    expect(receive(switched, 'one', 'z').pane)
-      .toBe(switched.pane);
+    expect(receive(switched, 'one', 'z').pane).toBe(
+      switched.pane,
+    );
     const left = vzReducer(switched, {
-      type: 'presence_left', id: 'one',
+      type: 'presence_left',
+      id: 'one',
     });
     expect(left.followedPresenceId).toBe('two');
     expect(left.sidebarPresenceIndicators).toHaveLength(1);
     const ended = vzReducer(left, {
-      type: 'presence_left', id: 'two',
+      type: 'presence_left',
+      id: 'two',
     });
     expect(ended.followedPresenceId).toBeNull();
     expect(ended.sidebarPresenceIndicators).toEqual([]);
-    expect(receive(ended, 'two', 'x').pane).toBe(ended.pane);
+    expect(receive(ended, 'two', 'x').pane).toBe(
+      ended.pane,
+    );
   });
 
   it('stays stopped after takeover or reconnect', () => {
-    const on = vzReducer(receive(withTabs(['a']), 's', 'b'), {
-      type: 'follow', id: 's',
-    });
+    const on = vzReducer(
+      receive(withTabs(['a']), 's', 'b'),
+      {
+        type: 'follow',
+        id: 's',
+      },
+    );
     const actions: VZAction[] = [
-      { type: 'open_tab', fileId: 'manual', isTransient: true },
+      {
+        type: 'open_tab',
+        fileId: 'manual',
+        isTransient: true,
+      },
       { type: 'set_active_file_id', activeFileId: 'a' },
       { type: 'follow', id: null },
       { type: 'reset_presence' },
@@ -197,8 +223,9 @@ describe('vzReducer actions', () => {
     for (const action of actions) {
       const stopped = vzReducer(on, action);
       expect(stopped.followedPresenceId).toBeNull();
-      expect(receive(stopped, 's', 'z').pane)
-        .toBe(stopped.pane);
+      expect(receive(stopped, 's', 'z').pane).toBe(
+        stopped.pane,
+      );
     }
   });
 

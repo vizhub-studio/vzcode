@@ -1,13 +1,15 @@
 import { EditorView, ViewPlugin, ViewUpdate } from '@codemirror/view';
 import { toPresencePosition } from './presencePositions';
 
-type Publisher = () => void;
+type Publisher = (force?: boolean) => void;
 const publishers = new WeakMap<EditorView, Publisher>();
+const deactivators = new WeakMap<EditorView, () => void>();
 const owners = new WeakMap<object, EditorView>();
 
 // A cached view is inactive until mounted/activated. Only one view owns
 // the shared LocalPresence, even if a host renders multiple panes.
-export const activatePresence = (view: EditorView) => publishers.get(view)?.();
+export const activatePresence = (view: EditorView, force = false) => publishers.get(view)?.(force);
+export const deactivatePresence = (view: EditorView) => deactivators.get(view)?.();
 
 export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
   ViewPlugin.fromClass(class {
@@ -17,15 +19,16 @@ export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
     private view: EditorView;
     constructor(view: EditorView) {
       this.view = view;
-      publishers.set(view, () => {
+      publishers.set(view, (force) => {
         if (!view.dom.isConnected || this.destroyed) return;
+        if (force || owners.get(localPresence) !== view) this.last = '';
         owners.set(localPresence, view);
-        this.last = '';
         this.publish();
       });
+      deactivators.set(view, () => this.release());
     }
     private publish() {
-      if (this.destroyed || !this.view.dom.isConnected ||
+      if (this.destroyed || !this.view.dom.isConnected || localPresence.connection?.canSend === false ||
           owners.get(localPresence) !== this.view) return;
       const {state} = this.view;
       const {from, to} = state.selection.main;
@@ -45,7 +48,7 @@ export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
       }
     }
     update(update: ViewUpdate) {
-      if (update.focusChanged && update.view.hasFocus) {
+      if (update.focusChanged && update.view.hasFocus && update.view.dom.isConnected) {
         owners.set(localPresence, update.view);
         this.last = '';
       }
@@ -54,12 +57,17 @@ export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
       this.queued = true;
       queueMicrotask(() => { this.queued = false; this.publish(); });
     }
+    private release() {
+      if (owners.get(localPresence) === this.view) {
+        owners.delete(localPresence);
+        this.last = '';
+        try { localPresence.submit(null, () => {}); } catch { /* connection closed */ }
+      }
+    }
     destroy() {
       this.destroyed = true;
       publishers.delete(this.view);
-      if (owners.get(localPresence) === this.view) {
-        owners.delete(localPresence);
-        try { localPresence.submit(null, () => {}); } catch { /* connection closed */ }
-      }
+      deactivators.delete(this.view);
+      this.release();
     }
   });

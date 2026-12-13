@@ -18,13 +18,19 @@ export const json1PresenceDisplay = ({path, docPresence}: {path: Array<string>; 
     private destroyed = false;
     private view: EditorView;
     private receive: (id: string, value: unknown) => void;
+    private stateChanged: (state: string) => void;
     constructor(view: EditorView) {
       this.view = view;
       this.receive = (id, value) => {
+        if (docPresence.connection?.canSend === false) return;
         if (value == null) { this.remote.delete(id); this.previous.delete(id); }
         else this.remote.set(id, value);
         this.schedule();
       };
+      this.stateChanged = (state) => {
+        if (state !== 'connected') { this.remote.clear(); this.previous.clear(); this.schedule(); }
+      };
+      docPresence.connection?.on('state', this.stateChanged);
       docPresence.on('receive', this.receive);
       for (const [id,value] of Object.entries(docPresence.remotePresences ?? {})) this.receive(id,value);
     }
@@ -65,6 +71,7 @@ export const json1PresenceDisplay = ({path, docPresence}: {path: Array<string>; 
     destroy() {
       this.destroyed = true;
       docPresence.off('receive',this.receive);
+      docPresence.connection?.off('state',this.stateChanged);
       if (this.frame !== null) cancelAnimationFrame(this.frame);
       this.remote.clear();
       this.previous.clear();

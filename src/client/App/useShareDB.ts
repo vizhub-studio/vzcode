@@ -77,9 +77,11 @@ export const useShareDB = ({
       presence.off('error',onError);
       // This hook owns its standalone subscriptions. Embedded VZCode
       // does not call it, and must not destroy host-owned resources.
+      // ShareDB get()/getDocPresence() cancel an in-flight destroy if
+      // React immediately remounts the same standalone connection.
       local?.destroy(() => {});
-      presence.unsubscribe(() => {});
-      doc.unsubscribe(() => {});
+      presence.destroy(() => {});
+      doc.destroy(() => {});
     };
   }, [connection]);
 

@@ -31,6 +31,30 @@ describe('JSON1 presence coordinates',()=>{
     expect(readPresence(moved,path)?.from).toBe(3);
     expect(readPresence(otType.transformPresence(moved,remove,false),path)?.from).toBe(2);
   });
+  it('transforms noncollapsed selections through concurrent text edits without double mapping',()=>{
+    const text='A😀B😀C';
+    const selected=payload(2,4);
+    expect(editorPresence(selected,path,text)).toEqual({from:3,to:6,username:'Ada'});
+    const op=json1Presence.editOp(path,'text-unicode',textUnicode.insert(0,'😀'));
+    const transformed=otType.transformPresence(selected,op,false);
+    expect(editorPresence(transformed,path,'😀'+text)).toEqual({from:5,to:8,username:'Ada'});
+    expect(editorPresence(transformed,['files','other','text'],'😀'+text)).toBeUndefined();
+  });
+  it('checks thousands of deterministic Unicode boundaries and rejects invalid wire positions',()=>{
+    let seed=0xc0ffee;
+    const next=(max:number)=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%max;};
+    const tokens=['a','😀','👩🏽‍💻','é','é','\n','中','🇺🇳'];
+    for(let i=0;i<1000;i++){
+      const text=Array.from({length:next(25)},()=>tokens[next(tokens.length)]).join('');
+      const points=Array.from(text);
+      const start=next(points.length+1),end=start+next(points.length-start+1);
+      const from=points.slice(0,start).join('').length,to=points.slice(0,end).join('').length;
+      expect(editorPresence(payload(start,end),path,text)).toEqual({from,to,username:'Ada'});
+      expect(toPresencePosition(text,from)).toBe(start);
+      expect(toPresencePosition(text,to)).toBe(end);
+      expect(editorPresence(payload(points.length+1),path,text)).toBeUndefined();
+    }
+  });
   it('handles positions that temporarily precede the corresponding editor transaction',()=>{
     expect(editorPresence(payload(4),path,'A😀B')).toBeUndefined();
     expect(editorPresence(payload(4),path,'A😀BC')?.from).toBe(5);

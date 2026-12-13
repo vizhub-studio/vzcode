@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { Username } from '../../types';
 import { followCursor } from './followCursor';
-import { activatePresence } from './json1PresenceBroadcast';
+import { activatePresence, deactivatePresence } from './json1PresenceBroadcast';
 import { toEditorPosition } from './presencePositions';
 import {
   editorCacheKey,
@@ -164,19 +164,27 @@ export const CodeEditor = ({
     enableBuiltInAIChat,
   ]);
 
+  const fileId = activePane.activeFileId;
+  const currentEditor = fileId && editorCacheValue &&
+    editorCache.get(editorCacheKey(fileId,activePaneId)) === editorCacheValue &&
+    editorCacheValue.shareDBDoc === shareDBDoc &&
+    editorCacheValue.localPresence === localPresence &&
+    editorCacheValue.docPresence === docPresence
+    ? editorCacheValue.editor : null;
+
   // Every time the active file switches from one file to another,
   // the editor corresponding to the old file is removed from the DOM,
   // and the editor corresponding to the new file is added to the DOM.
   useLayoutEffect(() => {
     // Guard against cases where page is still loading.
     if (!codeEditorRef.current) return;
-    if (!editorCacheValue) return; // Guard against null editorCacheValue
+    if (!currentEditor || !editorCacheValue) return;
 
     const codeEditorEl = codeEditorRef.current;
 
     // Add the editor and apply the prior scroll position to the DOM.
     codeEditorEl.appendChild(editorCacheValue.editor.dom);
-    activatePresence(editorCacheValue.editor);
+    if (connected !== false) activatePresence(editorCacheValue.editor);
     editorCacheValue.editor.scrollDOM.scrollTo({
       top: editorCacheValue.scrollPosition ?? 0,
     });
@@ -184,6 +192,7 @@ export const CodeEditor = ({
     return () => {
       // Remove the old editor from the DOM and store the current scroll position.
       // This happens every time `activeFileId` changes.
+      deactivatePresence(editorCacheValue.editor);
       if (
         editorCacheValue &&
         codeEditorEl?.contains(editorCacheValue.editor.dom)
@@ -195,15 +204,14 @@ export const CodeEditor = ({
         );
       }
     };
-  }, [codeEditorRef, editorCacheValue]);
+  }, [codeEditorRef, editorCacheValue, currentEditor]);
 
   useEffect(() => {
-    if (connected !== false && editorCacheValue?.editor.dom.isConnected) activatePresence(editorCacheValue.editor);
-  }, [editorCacheValue, username, localPresence, docPresence, connected]);
+    if (connected !== false && currentEditor?.dom.isConnected) activatePresence(currentEditor, true);
+  }, [currentEditor, username, connected]);
 
   // Wait for the actual destination editor. An async
   // cache miss can leave the previous view mounted briefly.
-  const fileId = activePane.activeFileId;
   useLayoutEffect(() => {
     if (!editorCacheValue || !target || !fileId) return;
     const key = editorCacheKey(fileId, activePaneId);
@@ -225,13 +233,13 @@ export const CodeEditor = ({
 
   // Focus the editor
   useEffect(() => {
-    if (editorWantsFocus && editorCacheValue) {
-      editorCacheValue.editor.focus();
+    if (editorWantsFocus && currentEditor) {
+      currentEditor.focus();
       editorNoLongerWantsFocus();
     }
   }, [
     editorWantsFocus,
-    editorCacheValue,
+    currentEditor,
     editorNoLongerWantsFocus,
   ]);
 

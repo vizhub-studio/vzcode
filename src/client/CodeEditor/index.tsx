@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { Username } from '../../types';
 import { followCursor } from './followCursor';
+import { activatePresence } from './json1PresenceBroadcast';
+import { toEditorPosition } from './presencePositions';
 import {
   editorCacheKey,
   EditorCacheValue,
@@ -107,7 +109,7 @@ export const CodeEditor = ({
   // Get the editor corresponding to the active file.
   // Looks in `editorCache` first, and if not found, creates a new editor.
   useEffect(() => {
-    if (!shareDBDoc) return;
+    if (!shareDBDoc || !activePane.activeFileId) { setEditorCacheValue(null); return; }
     let isMounted = true;
 
     const initEditor = async () => {
@@ -128,6 +130,7 @@ export const CodeEditor = ({
         setIsAIChatOpen,
         setAIChatMessage,
         enableBuiltInAIChat,
+        isCurrent: () => isMounted,
       });
 
       if (isMounted) {
@@ -135,7 +138,7 @@ export const CodeEditor = ({
       }
     };
 
-    initEditor();
+    initEditor().catch((error) => { if (isMounted) console.error('Editor initialization failed', error); });
 
     return () => {
       isMounted = false;
@@ -169,6 +172,7 @@ export const CodeEditor = ({
 
     // Add the editor and apply the prior scroll position to the DOM.
     codeEditorEl.appendChild(editorCacheValue.editor.dom);
+    activatePresence(editorCacheValue.editor);
     editorCacheValue.editor.scrollDOM.scrollTo({
       top: editorCacheValue.scrollPosition ?? 0,
     });
@@ -189,6 +193,10 @@ export const CodeEditor = ({
     };
   }, [codeEditorRef, editorCacheValue]);
 
+  useEffect(() => {
+    if (editorCacheValue?.editor.dom.isConnected) activatePresence(editorCacheValue.editor);
+  }, [editorCacheValue, username, localPresence, docPresence]);
+
   // Wait for the actual destination editor. An async
   // cache miss can leave the previous view mounted briefly.
   const fileId = activePane.activeFileId;
@@ -197,7 +205,9 @@ export const CodeEditor = ({
     const key = editorCacheKey(fileId, 'root');
     if (editorCache.get(key) !== editorCacheValue) return;
     const view = editorCacheValue.editor;
-    return followCursor(target, fileId, (position) => {
+    return followCursor(target, fileId, (wirePosition) => {
+      const position = toEditorPosition(view.state.doc.toString(), wirePosition);
+      if (position === undefined) return;
       if (
         view.dom.isConnected &&
         position <= view.state.doc.length

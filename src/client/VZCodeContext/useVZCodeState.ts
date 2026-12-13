@@ -178,7 +178,7 @@ export const useVZCodeState = ({
     useOpenDirectories({ activePane, content });
 
   // Cache of CodeMirror editors by file id.
-  const editorCache = useEditorCache();
+  const editorCache = useEditorCache(shareDBDoc, files);
 
   // Handle dynamic theme changes.
   useDynamicTheme(editorCache, theme);

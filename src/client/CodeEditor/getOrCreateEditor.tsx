@@ -183,7 +183,7 @@ export const getOrCreateEditor = async ({
   editorCache,
   usernameRef,
   customInteractRules,
-  enableAutoFollowRef,
+  stopFollowing,
   aiCopilotEndpoint,
   esLintSource,
   rainbowBracketsEnabled = true,
@@ -217,9 +217,7 @@ export const getOrCreateEditor = async ({
   aiAssistEndpoint?: string;
   customInteractRules?: Array<InteractRule>;
 
-  // Ref to a boolean that determines whether to
-  // enable auto-following the cursors of remote users.
-  enableAutoFollowRef: React.MutableRefObject<boolean>;
+  stopFollowing?: () => void;
   aiCopilotEndpoint?: string;
   esLintSource: (
     view: EditorView,
@@ -265,6 +263,17 @@ export const getOrCreateEditor = async ({
 
   // The CodeMirror extensions to use.
   const extensions = [];
+  if (stopFollowing) {
+    extensions.push(
+      EditorView.updateListener.of((update) => {
+        if (update.transactions.some((tr) =>
+          ['input', 'delete', 'undo', 'redo', 'move'].some(
+            (event) => tr.isUserEvent(event),
+          ),
+        )) stopFollowing();
+      }),
+    );
+  }
 
   // Initialize the fileNameStateField with the actual file name
   extensions.push(fileNameStateField.init(() => name));
@@ -301,7 +310,6 @@ export const getOrCreateEditor = async ({
           json1PresenceDisplay({
             path: textPath,
             docPresence,
-            enableAutoFollowRef,
           }),
         );
       }

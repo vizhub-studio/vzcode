@@ -7,7 +7,8 @@ import {
   useState,
 } from 'react';
 import { Username } from '../../types';
-import { EditorCacheValue } from '../useEditorCache';
+import { followCursor } from './followCursor';
+import { editorCacheKey, EditorCacheValue } from '../useEditorCache';
 import { getOrCreateEditor } from './getOrCreateEditor';
 import { VZCodeContext } from '../VZCodeContext';
 import { InteractRule } from '@replit/codemirror-interact';
@@ -43,7 +44,9 @@ export const CodeEditor = ({
     editorNoLongerWantsFocus,
     theme,
     codeEditorRef,
-    enableAutoFollow,
+    followedPresenceId,
+    sidebarPresenceIndicators,
+    followPresence,
     setIsAIChatOpen,
     setAIChatMessage,
   } = useContext(VZCodeContext);
@@ -86,12 +89,13 @@ export const CodeEditor = ({
   const usernameRef = useRef<Username>(username);
   usernameRef.current = username;
 
-  // Track enableAutoFollow on a ref, so that we can use it in the
-  // CodeMirror extension.
-  const enableAutoFollowRef = useRef(enableAutoFollow);
-  useEffect(() => {
-    enableAutoFollowRef.current = enableAutoFollow;
-  }, [enableAutoFollow]);
+  const stopFollowing = useCallback(
+    () => followPresence(null),
+    [followPresence],
+  );
+  const target = sidebarPresenceIndicators.find(
+    (p) => p.presenceId === followedPresenceId,
+  );
 
   // State to hold the editor cache value
   const [editorCacheValue, setEditorCacheValue] =
@@ -115,7 +119,7 @@ export const CodeEditor = ({
         editorCache,
         usernameRef,
         customInteractRules,
-        enableAutoFollowRef,
+        stopFollowing,
         aiCopilotEndpoint,
         esLintSource,
         setIsAIChatOpen,
@@ -135,6 +139,7 @@ export const CodeEditor = ({
     };
   }, [
     activePane,
+    stopFollowing,
     shareDBDoc,
     localPresence,
     docPresence,
@@ -181,6 +186,24 @@ export const CodeEditor = ({
     };
   }, [codeEditorRef, editorCacheValue]);
 
+  // Wait for the actual destination editor. An async
+  // cache miss can leave the previous view mounted briefly.
+  const fileId = activePane.activeFileId;
+  useLayoutEffect(() => {
+    if (!editorCacheValue || !target || !fileId) return;
+    const key = editorCacheKey(fileId, 'root');
+    if (editorCache.get(key) !== editorCacheValue) return;
+    const view = editorCacheValue.editor;
+    return followCursor(target, fileId, (position) => {
+      if (view.dom.isConnected &&
+          position <= view.state.doc.length) {
+        view.dispatch({
+          effects: EditorView.scrollIntoView(position),
+        });
+      }
+    });
+  }, [target, fileId, editorCache, editorCacheValue]);
+
   // Focus the editor
   useEffect(() => {
     if (editorWantsFocus && editorCacheValue) {
@@ -197,6 +220,8 @@ export const CodeEditor = ({
     <div
       className="vz-code-editor"
       ref={codeEditorRef}
+      onBeforeInputCapture={target ? stopFollowing : undefined}
+      onPointerDownCapture={target ? stopFollowing : undefined}
       tabIndex={-1}
     />
   );

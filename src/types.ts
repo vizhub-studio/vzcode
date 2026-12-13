@@ -180,6 +180,8 @@ export type Presence = {
 // * What user the presence is associated with
 // * What file the presence is associated with
 export type PresenceIndicator = {
+  presenceId: PresenceId;
+  cursor?: number;
   username: Username;
   fileId: VizFileId;
 };

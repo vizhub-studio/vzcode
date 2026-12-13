@@ -25,11 +25,9 @@ const DEBUG = false;
 export const json1PresenceDisplay = ({
   path,
   docPresence,
-  enableAutoFollowRef,
 }: {
   path: Array<string>;
   docPresence: any;
-  enableAutoFollowRef: React.MutableRefObject<boolean>;
 }) => [
   ViewPlugin.fromClass(
     class {
@@ -38,17 +36,11 @@ export const json1PresenceDisplay = ({
       // See https://codemirror.net/6/docs/ref/#view.Decoration
       decorations: RangeSet<Decoration>;
 
-      //Added variable for cursor position
-      cursorPosition = {};
-
       // Track previous cursor positions to detect which cursors actually moved
       previousCursorPositions = {};
 
       // Flag to prevent multiple pending updates
       pendingUpdate = false;
-
-      // Flag to prevent multiple pending scroll updates
-      pendingScrollUpdate = false;
 
       constructor(view: EditorView) {
         // Initialize decorations to empty array so CodeMirror doesn't crash.
@@ -60,157 +52,135 @@ export const json1PresenceDisplay = ({
         const presenceState: Record<PresenceId, Presence> =
           {};
 
-        // Add the scroll event listener
-        //This runs for the arrow key scrolling, it should result in the users scrolling to eachother's location.
-        // view.dom.addEventListener('scroll', () => {
-        //   this.scrollToCursor(view);
-        // });
         // Receive remote presence changes.
-        docPresence.on(
-          'receive',
-          (id: PresenceId, presence: Presence) => {
-            if (DEBUG) {
-              console.log(
-                `Received presence for id ${id}`,
-                presence,
-              );
-            }
+        const receive = (
+          id: PresenceId,
+          presence: Presence | null,
+        ) => {
+          if (DEBUG) {
+            console.log(
+              `Received presence for id ${id}`,
+              presence,
+            );
+          }
 
-            // If presence is null, the user has disconnected.
-            // We must remove them from our local state.
-            if (!presence) {
-              delete presenceState[id];
-              // Also remove their cursor position to prevent errors.
-              delete this.cursorPosition[id];
-              delete this.previousCursorPositions[id];
-            } else {
-              // Otherwise, the user is active. Check if the presence
-              // is for the current file.
-              const isPresenceInCurrentFile = pathMatches(
-                path,
-                presence,
-              );
-
-              // If it's the current file, add/update their state.
-              if (isPresenceInCurrentFile) {
-                presenceState[id] = presence;
-              } else {
-                // If it's for another file, remove them from this view's state.
-                delete presenceState[id];
-                delete this.cursorPosition[id];
-                delete this.previousCursorPositions[id];
-              }
-            }
-
-            const presenceDecorations = [];
-
-            for (const id of Object.keys(presenceState)) {
-              const presence: Presence = presenceState[id];
-              const { start, end } = presence;
-              const from = +start[start.length - 1];
-              const to = +end[end.length - 1];
-              const userColor = assignUserColor(
-                presence.username,
-              );
-              const { username } = presence;
-
-              // Check if this cursor actually moved by comparing with previous position
-              const previousPosition =
-                this.previousCursorPositions[id];
-              const cursorMoved = previousPosition !== from;
-
-              presenceDecorations.push({
-                from,
-                to: from,
-                value: Decoration.widget({
-                  side: -1,
-                  block: false,
-                  widget: new PresenceWidget(
-                    '' + Math.random(),
-                    userColor,
-                    username,
-                    cursorMoved, // Pass whether this cursor moved
-                  ),
-                }),
-              });
-
-              if (from !== to) {
-                presenceDecorations.push({
-                  from,
-                  to,
-                  value: Decoration.mark({
-                    class: 'cm-json1-presence',
-                    attributes: {
-                      style: `
-                      background-color: rgba(${userColor}, 0.75);
-                      mix-blend-mode: luminosity;
-                      `,
-                    },
-                  }),
-                });
-              }
-              if (view.state.doc.length >= from) {
-                this.cursorPosition[id] = from;
-                // Update previous position for next comparison
-                this.previousCursorPositions[id] = from;
-              } else {
-                // The cursor position is invalid, so remove it.
-                delete this.cursorPosition[id];
-                delete this.previousCursorPositions[id];
-              }
-            }
-
-            this.decorations = Decoration.set(
-              presenceDecorations,
-              true,
+          // If presence is null, the user has disconnected.
+          // We must remove them from our local state.
+          if (!presence) {
+            delete presenceState[id];
+            // Also remove their cursor position to prevent errors.
+            delete this.previousCursorPositions[id];
+          } else {
+            // Otherwise, the user is active. Check if the presence
+            // is for the current file.
+            const isPresenceInCurrentFile = pathMatches(
+              path,
+              presence,
             );
 
-            // Safely dispatch decoration updates without causing race conditions
-            // Use requestAnimationFrame to ensure we're not in the middle of an update
-            if (!this.pendingUpdate) {
-              this.pendingUpdate = true;
-              requestAnimationFrame(() => {
-                this.pendingUpdate = false;
-                // Check if view is still valid and not currently updating
-                if (view.state && view.dom.isConnected) {
-                  view.dispatch({
-                    annotations: [
-                      presenceAnnotation.of(true),
-                    ],
-                  });
-                }
+            // If it's the current file, add/update their state.
+            if (isPresenceInCurrentFile) {
+              presenceState[id] = presence;
+            } else {
+              // If it's for another file, remove them from this view's state.
+              delete presenceState[id];
+              delete this.previousCursorPositions[id];
+            }
+          }
+
+          const presenceDecorations = [];
+
+          for (const id of Object.keys(presenceState)) {
+            const presence: Presence = presenceState[id];
+            const { start, end } = presence;
+            const from = +start[start.length - 1];
+            const to = +end[end.length - 1];
+            const userColor = assignUserColor(
+              presence.username,
+            );
+            const { username } = presence;
+
+            // Check if this cursor actually moved by comparing with previous position
+            const previousPosition =
+              this.previousCursorPositions[id];
+            const cursorMoved = previousPosition !== from;
+
+            presenceDecorations.push({
+              from,
+              to: from,
+              value: Decoration.widget({
+                side: -1,
+                block: false,
+                widget: new PresenceWidget(
+                  '' + Math.random(),
+                  userColor,
+                  username,
+                  cursorMoved, // Pass whether this cursor moved
+                ),
+              }),
+            });
+
+            if (from !== to) {
+              presenceDecorations.push({
+                from,
+                to,
+                value: Decoration.mark({
+                  class: 'cm-json1-presence',
+                  attributes: {
+                    style: `
+                    background-color: rgba(${userColor}, 0.75);
+                    mix-blend-mode: luminosity;
+                    `,
+                  },
+                }),
               });
             }
+            if (view.state.doc.length >= from) {
+              // Update previous position for next comparison
+              this.previousCursorPositions[id] = from;
+            } else {
+              // The cursor position is invalid, so remove it.
+              delete this.previousCursorPositions[id];
+            }
+          }
 
-            if (enableAutoFollowRef.current) {
-              this.scrollToCursor(view);
-            }
-          },
-        );
-      }
-      // Method to scroll the view to keep the cursor in view
-      scrollToCursor(view) {
-        // Debounce scroll updates to prevent conflicts with typing
-        if (!this.pendingScrollUpdate) {
-          this.pendingScrollUpdate = true;
-          requestAnimationFrame(() => {
-            this.pendingScrollUpdate = false;
-            // Check if view is still valid
-            if (view.state && view.dom.isConnected) {
-              for (const id in this.cursorPosition) {
-                //getting the cursor position of the other cursor
-                const cursorPos = this.cursorPosition[id];
+          this.decorations = Decoration.set(
+            presenceDecorations,
+            true,
+          );
+
+          // Safely dispatch decoration updates without causing race conditions
+          // Use requestAnimationFrame to ensure we're not in the middle of an update
+          if (!this.pendingUpdate) {
+            this.pendingUpdate = true;
+            requestAnimationFrame(() => {
+              this.pendingUpdate = false;
+              // Check if view is still valid and not currently updating
+              if (view.state && view.dom.isConnected) {
                 view.dispatch({
-                  //if the other person's cursor has jumped off screen, we will follow it by scrolling there directly.
-                  effects:
-                    EditorView.scrollIntoView(cursorPos),
+                  annotations: [
+                    presenceAnnotation.of(true),
+                  ],
                 });
-                // Only scroll to the first cursor to avoid multiple dispatches
-                break;
               }
-            }
-          });
+            });
+          }
+        };
+        docPresence.on('receive', receive);
+        // The presence that opened this file can predate
+        // creation of its CodeMirror view.
+        for (const [id, value] of Object.entries(
+          docPresence.remotePresences ?? {},
+        )) {
+          receive(id, value as Presence);
         }
+        this.unsubscribe = () =>
+          docPresence.off('receive', receive);
+      }
+
+      unsubscribe: () => void;
+      destroy() {
+        this.unsubscribe();
       }
     },
     {

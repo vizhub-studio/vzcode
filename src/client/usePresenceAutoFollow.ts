@@ -1,85 +1,65 @@
-import { useEffect, useRef } from 'react';
-import { Presence, PresenceId } from '../types';
-import { VizFileId } from '@vizhub/viz-types';
+import { useLayoutEffect, useRef } from 'react';
+import type { Presence, PresenceId } from '../types';
+import type { VZAction } from './vzReducer';
 
-const DEBUG = false;
-
-/**
- * Custom hook that handles auto-following users by opening tabs when presence
- * is received on files that are not currently open. This logic is independent
- * of CodeMirror extensions and works regardless of editor cache state.
- */
+// One listener for the entire document, even when the
+// sidebar is hidden or the destination editor isn't cached.
 export const usePresenceAutoFollow = ({
   docPresence,
-  enableAutoFollow,
-  openTab,
-  activePane,
+  dispatch,
+  connected,
+  localId,
+  files,
+}: {
+  docPresence: any;
+  dispatch: React.Dispatch<VZAction>;
+  connected?: boolean;
+  localId?: PresenceId;
+  files: Record<string, unknown> | null;
 }) => {
-  // Track enableAutoFollow on a ref for use in event handlers
-  const enableAutoFollowRef = useRef(enableAutoFollow);
-  useEffect(() => {
-    enableAutoFollowRef.current = enableAutoFollow;
-  }, [enableAutoFollow]);
+  const currentFiles = useRef(files);
+  useLayoutEffect(() => {
+    currentFiles.current = files;
+  }, [files]);
 
-  // Track active file for comparison
-  const activeFileIdRef = useRef(activePane?.activeFileId);
-  useEffect(() => {
-    activeFileIdRef.current = activePane?.activeFileId;
-  }, [activePane?.activeFileId]);
+  const ready = !!files && connected !== false;
+  useLayoutEffect(() => {
+    dispatch({ type: 'reset_presence' });
+    if (!docPresence || !ready) return;
 
-  useEffect(() => {
-    if (!docPresence) return;
-
-    const handlePresenceReceive = (
+    const receive = (
       id: PresenceId,
-      presence: Presence,
+      presence: Presence | null,
     ) => {
-      if (DEBUG) {
-        console.log(
-          `[usePresenceAutoFollow] Received presence for id ${id}`,
-          presence,
-        );
-      }
-
-      // If presence is null, the user has disconnected
-      if (!presence) {
+      if (id === localId) return;
+      const path = presence?.start;
+      const fileId = path?.[1];
+      if (!presence || path?.[0] !== 'files' ||
+          typeof fileId !== 'string' ||
+          !Object.hasOwn(currentFiles.current, fileId)) {
+        dispatch({ type: 'presence_left', id });
         return;
       }
 
-      // If auto-follow is not enabled, do nothing
-      if (!enableAutoFollowRef.current) {
-        return;
-      }
-
-      // Extract the file ID from the presence path
-      // Presence path structure: [path, to, file, fileId, position]
-      // We want the fileId which should be at index 1 for files
-      const presenceFileId = presence.start[1] as VizFileId;
-
-      // If the presence is for the currently active file, do nothing
-      // (the CodeMirror extension will handle displaying the cursor)
-      if (presenceFileId === activeFileIdRef.current) {
-        return;
-      }
-
-      // If the presence is for a different file, open that tab
-      DEBUG &&
-        console.log(
-          `[usePresenceAutoFollow] Auto-opening tab for ${presence.username} in file ${presenceFileId}`,
-        );
-
-      openTab({
-        fileId: presenceFileId,
-        isTransient: true,
+      dispatch({
+        type: 'update_presence_indicator',
+        presenceIndicator: {
+          presenceId: id,
+          username: presence.username,
+          fileId,
+          cursor: Number(path[path.length - 1]),
+        },
       });
     };
 
-    // Subscribe to presence changes
-    docPresence.on('receive', handlePresenceReceive);
-
-    // Cleanup subscription on unmount
+    docPresence.on('receive', receive);
+    for (const [id, value] of Object.entries(
+      docPresence.remotePresences ?? {},
+    )) {
+      receive(id, value as Presence);
+    }
     return () => {
-      docPresence.off('receive', handlePresenceReceive);
+      docPresence.off('receive', receive);
     };
-  }, [docPresence, openTab]);
+  }, [docPresence, dispatch, ready, localId]);
 };

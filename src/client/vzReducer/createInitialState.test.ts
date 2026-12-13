@@ -9,7 +9,7 @@ describe('createInitialState', () => {
       initialUsername: 'TestUser',
     });
 
-    expect(initialState.enableAutoFollow).toBe(false);
+    expect(initialState.followedPresenceId).toBeNull();
     expect(initialState.username).toBe('TestUser');
     expect(initialState.theme).toBe(defaultTheme);
   });
@@ -19,7 +19,7 @@ describe('createInitialState', () => {
       defaultTheme,
     });
 
-    expect(initialState.enableAutoFollow).toBe(false);
+    expect(initialState.followedPresenceId).toBeNull();
     expect(initialState.username).toBe('Anonymous');
   });
 });

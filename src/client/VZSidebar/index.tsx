@@ -9,8 +9,6 @@ import {
 import {
   FileTree,
   FileTreeFile,
-  Presence,
-  PresenceId,
   PresenceIndicator,
 } from '../../types';
 import { VizFileId } from '@vizhub/viz-types';
@@ -39,6 +37,7 @@ import { sortFileTree } from '../sortFileTree';
 import { SplitPaneResizeContext } from '../SplitPaneResizeContext';
 import { VZCodeContext } from '../VZCodeContext';
 import { AIChatWrapper } from './AIChatWrapper';
+import { assignUserColor } from '../presenceColor';
 import { Listing } from './Listing';
 import { Search } from './Search';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
@@ -107,19 +106,8 @@ export const VZSidebar = ({
       <div>(Ctrl + Shift + E)</div>
     </div>
   ),
-  enableAutoFollowTooltipText = (
-    <div>
-      <strong>Enable Auto Follow</strong>
-      <div>(Ctrl + Shift + A)</div>
-    </div>
-  ),
-  disableAutoFollowTooltipText = (
-    <div>
-      <strong>Disable Auto Follow</strong>
-      {/* TODO consider Alt+A, this breaks in Linux */}
-      <div>(Ctrl + Shift + A)</div>
-    </div>
-  ),
+  enableAutoFollowTooltipText = 'Follow collaborator',
+  disableAutoFollowTooltipText = 'Stop following',
   voiceChatToolTipText = (
     <div>
       <strong>Open Voice Chat Menu</strong>
@@ -170,8 +158,9 @@ export const VZSidebar = ({
     sidebarRef,
     enableAutoFollow,
     toggleAutoFollow,
-    docPresence,
-    updatePresenceIndicator,
+    sidebarPresenceIndicators: roster,
+    followedPresenceId,
+    followPresence,
     setVoiceChatModalOpen,
     submitOperation,
     deleteAllFiles,
@@ -265,39 +254,18 @@ export const VZSidebar = ({
     handleDrop,
   } = useDragAndDrop();
 
-  // Track presence of remote users across files
-  // so that they can be displayed in the sidebar.
-  useEffect(() => {
-    docPresence;
-  }, [docPresence]);
-
-  // Track the presence indicators for display in sidebar
-  useEffect(() => {
-    if (docPresence) {
-      const handleReceive = (
-        presenceId: PresenceId,
-        update: Presence,
-      ) => {
-        // Sometimes this can be null, so we check.
-        // This can happen when the user disconnects.
-        // If this happens, we do not update the presence indicator.
-        // TODO test removal of presence indicator.
-        if (!update) return;
-
-        const presenceIndicator: PresenceIndicator = {
-          username: update.username,
-          fileId: update.start[1] as VizFileId,
-        };
-
-        updatePresenceIndicator(presenceIndicator);
-      };
-
-      docPresence.on('receive', handleReceive);
-      return () => {
-        docPresence.off('receive', handleReceive);
-      };
-    }
-  }, [docPresence, updatePresenceIndicator]);
+  const picker = useRef<HTMLDialogElement>(null);
+  const selected = roster.find(
+    (p) => p.presenceId === followedPresenceId,
+  );
+  const label = (p: PresenceIndicator) => {
+    const matches = roster.filter(
+      (other) => other.username === p.username,
+    );
+    return matches.length > 1
+      ? `${p.username} · session ${matches.indexOf(p) + 1}`
+      : p.username;
+  };
 
   const [saved, setSaved] = useState(false);
   const [isConnecting, setIsConnecting] = useState(true);
@@ -339,6 +307,53 @@ export const VZSidebar = ({
       className="vz-sidebar"
       style={{ width: sidebarWidth + 'px' }}
     >
+      {selected && (
+        <div className="vz-follow-status">
+          <span role="status">Following {label(selected)}</span>
+          <button
+            type="button"
+            onClick={() => followPresence(null)}
+          >
+            Stop
+          </button>
+        </div>
+      )}
+      <dialog
+        ref={picker}
+        className="vz-follow-picker"
+        aria-label="Follow collaborator"
+      >
+        <form method="dialog">
+          <strong>Follow collaborator</strong>
+          {roster.map((person) => (
+            <button
+              key={person.presenceId}
+              type="submit"
+              aria-pressed={person === selected}
+              onClick={() => followPresence(person.presenceId)}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  color: `rgb(${assignUserColor(person.username)})`,
+                }}
+              >
+                ●
+              </span>{' '}
+              {label(person)} · {files?.[person.fileId]?.name}
+            </button>
+          ))}
+          {selected && (
+            <button
+              type="submit"
+              onClick={() => followPresence(null)}
+            >
+              Stop following
+            </button>
+          )}
+          <button type="submit">Cancel</button>
+        </form>
+      </dialog>
       <div
         className="full-box"
         ref={sidebarRef}
@@ -561,7 +576,7 @@ export const VZSidebar = ({
             placement="right"
             overlay={
               <Tooltip id="toggle-auto-follow">
-                {enableAutoFollow
+                {enableAutoFollow && roster.length === 1
                   ? disableAutoFollowTooltipText
                   : enableAutoFollowTooltipText}
               </Tooltip>
@@ -570,14 +585,25 @@ export const VZSidebar = ({
             <button
               type="button"
               id="auto-focus-icon"
-              aria-label="Follow collaborator cursor"
+              disabled={!roster.length}
+              aria-label={
+                roster.length > 1
+                  ? 'Choose collaborator to follow'
+                  : selected
+                    ? 'Stop following'
+                    : 'Follow collaborator cursor'
+              }
               aria-pressed={enableAutoFollow}
               className={`vz-icon-button${
                 enableAutoFollow
                   ? ' vz-color-success-01'
                   : ''
               }`}
-              onClick={toggleAutoFollow}
+              onClick={() => {
+                if (roster.length > 1)
+                  picker.current?.showModal();
+                else toggleAutoFollow();
+              }
             >
               <PinSVG />
             </button>

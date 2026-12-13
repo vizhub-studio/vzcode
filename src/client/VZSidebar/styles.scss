@@ -1637,3 +1637,50 @@
     opacity: 0.7;
   }
 }
+
+.vz-sidebar {
+  .vz-follow-status,
+  .vz-follow-picker {
+    background: var(--vz-color-neutral-01);
+    color: var(--vz-color-neutral-04);
+    padding: 8px;
+    overflow-wrap: anywhere;
+
+    button {
+      color: inherit;
+      background: var(--vz-color-neutral-02);
+      border: 0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+  }
+
+  .vz-follow-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .vz-follow-picker {
+    margin: auto;
+    border: 1px solid var(--vz-color-neutral-02);
+    border-radius: 8px;
+    max-width: min(90vw, 24rem);
+
+    form {
+      display: grid;
+      gap: 6px;
+    }
+
+    button[aria-pressed='true'] {
+      outline: 1px solid currentColor;
+    }
+
+    &::backdrop {
+      background: rgba(0, 0, 0, 0.35);
+    }
+  }
+}

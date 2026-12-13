@@ -309,7 +309,9 @@ export const VZSidebar = ({
     >
       {selected && (
         <div className="vz-follow-status">
-          <span role="status">Following {label(selected)}</span>
+          <span role="status">
+            Following {label(selected)}
+          </span>
           <button
             type="button"
             onClick={() => followPresence(null)}
@@ -330,7 +332,9 @@ export const VZSidebar = ({
               key={person.presenceId}
               type="submit"
               aria-pressed={person === selected}
-              onClick={() => followPresence(person.presenceId)}
+              onClick={() =>
+                followPresence(person.presenceId)
+              }
             >
               <span
                 aria-hidden="true"
@@ -340,7 +344,8 @@ export const VZSidebar = ({
               >
                 ●
               </span>{' '}
-              {label(person)} · {files?.[person.fileId]?.name}
+              {label(person)} ·{' '}
+              {files?.[person.fileId]?.name}
             </button>
           ))}
           {selected && (

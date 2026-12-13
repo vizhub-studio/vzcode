@@ -12,9 +12,10 @@ export const toggleAutoFollowReducer = (
   switch (action.type) {
     case 'toggle_auto_follow':
       // A legacy toggle may only start an unambiguous follow.
-      id = id === null && roster.length === 1
-        ? roster[0].presenceId
-        : null;
+      id =
+        id === null && roster.length === 1
+          ? roster[0].presenceId
+          : null;
       break;
     case 'follow':
       id = action.id;
@@ -42,14 +43,17 @@ export const toggleAutoFollowReducer = (
 
   const target = roster.find((p) => p.presenceId === id);
   const followedPresenceId = target?.presenceId ?? null;
-  const next = followedPresenceId === state.followedPresenceId
-    ? state
-    : { ...state, followedPresenceId };
+  const next =
+    followedPresenceId === state.followedPresenceId
+      ? state
+      : { ...state, followedPresenceId };
   if (!target) return next;
 
   const pane = findPane(next.pane, next.activePaneId);
-  if (pane.type !== 'leafPane' ||
-      pane.activeFileId === target.fileId)
+  if (
+    pane.type !== 'leafPane' ||
+    pane.activeFileId === target.fileId
+  )
     return next;
 
   // Only direct user navigation goes through the outer

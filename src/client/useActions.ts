@@ -237,7 +237,8 @@ export const useActions = (
   );
 
   const followPresence = useCallback(
-    (id: PresenceId | null) => dispatch({ type: 'follow', id }),
+    (id: PresenceId | null) =>
+      dispatch({ type: 'follow', id }),
     [dispatch],
   );
 

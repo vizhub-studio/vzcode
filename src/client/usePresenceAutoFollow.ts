@@ -34,9 +34,12 @@ export const usePresenceAutoFollow = ({
       if (id === localId) return;
       const path = presence?.start;
       const fileId = path?.[1];
-      if (!presence || path?.[0] !== 'files' ||
-          typeof fileId !== 'string' ||
-          !Object.hasOwn(currentFiles.current, fileId)) {
+      if (
+        !presence ||
+        path?.[0] !== 'files' ||
+        typeof fileId !== 'string' ||
+        !Object.hasOwn(currentFiles.current, fileId)
+      ) {
         dispatch({ type: 'presence_left', id });
         return;
       }

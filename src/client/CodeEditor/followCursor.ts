@@ -13,8 +13,11 @@ export const followCursor = (
     target.fileId !== fileId ||
     !Number.isSafeInteger(position) ||
     position < 0
-  ) return;
+  )
+    return;
 
-  const frame = requestAnimationFrame(() => scroll(position));
+  const frame = requestAnimationFrame(() =>
+    scroll(position),
+  );
   return () => cancelAnimationFrame(frame);
 };

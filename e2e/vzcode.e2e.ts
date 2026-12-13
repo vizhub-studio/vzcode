@@ -560,7 +560,10 @@ test.describe('VZCode browser end-to-end', () => {
 });
 
 // Independent browser contexts exercise the real presence transform, not a mock.
-test('collaborator selection remains correct around astral text and clears on file switch', async ({ browser, page }) => {
+test('collaborator selection remains correct around astral text and clears on file switch', async ({
+  browser,
+  page,
+}) => {
   const otherContext = await browser.newContext();
   const other = await otherContext.newPage();
   try {
@@ -568,27 +571,39 @@ test('collaborator selection remains correct around astral text and clears on fi
     await expectConnected(page);
     await other.goto(accessUrl);
     await expectConnected(other);
-    await openFile(page,'index.js');
-    await openFile(other,'index.js');
+    await openFile(page, 'index.js');
+    await openFile(other, 'index.js');
     await editor(other).click();
     await other.keyboard.press('Control+End');
     await other.keyboard.insertText('\n// presence A😀B');
-    await expect(editor(page)).toContainText('presence A😀B');
+    await expect(editor(page)).toContainText(
+      'presence A😀B',
+    );
     await other.keyboard.press('Shift+ArrowLeft');
     await other.keyboard.press('Shift+ArrowLeft');
-    const selection = page.locator('.cm-content .cm-json1-presence').filter({hasText:'😀B'});
+    const selection = page
+      .locator('.cm-content .cm-json1-presence')
+      .filter({ hasText: '😀B' });
     await expect(selection).toBeVisible();
-    await openFile(other,'styles.css');
+    await openFile(other, 'styles.css');
     await expect(selection).toHaveCount(0);
-    await openFile(other,'index.js');
+    await openFile(other, 'index.js');
     await editor(other).click();
     await other.keyboard.press('Control+End');
-    await expect(page.locator('.cm-content .remote-cursor-username').first()).toBeVisible();
+    await expect(
+      page
+        .locator('.cm-content .remote-cursor-username')
+        .first(),
+    ).toBeVisible();
     // Remove the marker without depending on collaboration history (the
     // CMOT-02 package is adopted after publication).
     await other.keyboard.press('Shift+Home');
     await other.keyboard.press('Backspace');
     await other.keyboard.press('Backspace');
-    await expect(editor(page)).not.toContainText('presence A😀B');
-  } finally { await otherContext.close(); }
+    await expect(editor(page)).not.toContainText(
+      'presence A😀B',
+    );
+  } finally {
+    await otherContext.close();
+  }
 });

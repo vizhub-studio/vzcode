@@ -38,16 +38,29 @@ export const useShareDB = ({
     if (!connection) return;
     let disposed = false;
     let local: any;
-    const collection = 'documents', id = '1';
-    const doc = connection.get(collection,id);
-    const presence = connection.getDocPresence(collection,id);
-    const onConnected = () => { if (!disposed) setConnected(true); };
-    const onDisconnected = () => { if (!disposed) setConnected(false); };
-    const onOp = () => { if (!disposed) setContent(doc.data); };
-    const onError = (error) => { if (!disposed) console.warn('ShareDB presence:',error); };
-    connection.on('connected',onConnected);
-    connection.on('disconnected',onDisconnected);
-    presence.on('error',onError);
+    const collection = 'documents',
+      id = '1';
+    const doc = connection.get(collection, id);
+    const presence = connection.getDocPresence(
+      collection,
+      id,
+    );
+    const onConnected = () => {
+      if (!disposed) setConnected(true);
+    };
+    const onDisconnected = () => {
+      if (!disposed) setConnected(false);
+    };
+    const onOp = () => {
+      if (!disposed) setContent(doc.data);
+    };
+    const onError = (error) => {
+      if (!disposed)
+        console.warn('ShareDB presence:', error);
+    };
+    connection.on('connected', onConnected);
+    connection.on('disconnected', onDisconnected);
+    presence.on('error', onError);
     setConnected(connection.state === 'connected');
     setShareDBDoc(null);
     setContent(null);
@@ -55,26 +68,31 @@ export const useShareDB = ({
     setDocPresence(null);
     doc.subscribe((error) => {
       if (disposed) return;
-      if (error) { onError(error); return; }
-      doc.on('op',onOp);
-      doc.on('load',onOp);
+      if (error) {
+        onError(error);
+        return;
+      }
+      doc.on('op', onOp);
+      doc.on('load', onOp);
       setShareDBDoc(doc);
       setContent(doc.data);
       presence.subscribe((error) => {
         if (disposed) return;
         if (error) onError(error);
       });
-      local = presence.create(Date.now().toString(36)+'-'+randomId());
+      local = presence.create(
+        Date.now().toString(36) + '-' + randomId(),
+      );
       setLocalPresence(local);
       setDocPresence(presence);
     });
     return () => {
       disposed = true;
-      connection.off('connected',onConnected);
-      connection.off('disconnected',onDisconnected);
-      doc.off('op',onOp);
-      doc.off('load',onOp);
-      presence.off('error',onError);
+      connection.off('connected', onConnected);
+      connection.off('disconnected', onDisconnected);
+      doc.off('op', onOp);
+      doc.off('load', onOp);
+      presence.off('error', onError);
       // This hook owns its standalone subscriptions. Embedded VZCode
       // does not call it, and must not destroy host-owned resources.
       // ShareDB get()/getDocPresence() cancel an in-flight destroy if

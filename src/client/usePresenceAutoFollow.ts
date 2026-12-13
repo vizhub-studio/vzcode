@@ -28,19 +28,25 @@ export const usePresenceAutoFollow = ({
     dispatch({ type: 'reset_presence' });
     if (!docPresence || !ready) return;
 
-    const receive = (
-      id: PresenceId,
-      presence: unknown,
-    ) => {
+    const receive = (id: PresenceId, presence: unknown) => {
       if (id === localId) return;
-      const path = (presence as {start?: unknown[]})?.start;
+      const path = (presence as { start?: unknown[] })
+        ?.start;
       const fileId = path?.[1];
-      const parsed = typeof fileId === 'string' ? readPresence(presence,['files',fileId,'text']) : undefined;
+      const parsed =
+        typeof fileId === 'string'
+          ? readPresence(presence, [
+              'files',
+              fileId,
+              'text',
+            ])
+          : undefined;
       if (
         !parsed ||
         path?.[0] !== 'files' ||
         typeof fileId !== 'string' ||
-        !currentFiles.current || !Object.hasOwn(currentFiles.current, fileId)
+        !currentFiles.current ||
+        !Object.hasOwn(currentFiles.current, fileId)
       ) {
         dispatch({ type: 'presence_left', id });
         return;

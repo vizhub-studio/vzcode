@@ -8,7 +8,10 @@ import {
 } from 'react';
 import { Username } from '../../types';
 import { followCursor } from './followCursor';
-import { activatePresence, deactivatePresence } from './json1PresenceBroadcast';
+import {
+  activatePresence,
+  deactivatePresence,
+} from './json1PresenceBroadcast';
 import { toEditorPosition } from './presencePositions';
 import {
   editorCacheKey,
@@ -111,7 +114,10 @@ export const CodeEditor = ({
   // Get the editor corresponding to the active file.
   // Looks in `editorCache` first, and if not found, creates a new editor.
   useEffect(() => {
-    if (!shareDBDoc || !activePane.activeFileId) { setEditorCacheValue(null); return; }
+    if (!shareDBDoc || !activePane.activeFileId) {
+      setEditorCacheValue(null);
+      return;
+    }
     let isMounted = true;
 
     const initEditor = async () => {
@@ -141,7 +147,13 @@ export const CodeEditor = ({
       }
     };
 
-    initEditor().catch((error) => { if (isMounted) console.error('Editor initialization failed', error); });
+    initEditor().catch((error) => {
+      if (isMounted)
+        console.error(
+          'Editor initialization failed',
+          error,
+        );
+    });
 
     return () => {
       isMounted = false;
@@ -165,12 +177,17 @@ export const CodeEditor = ({
   ]);
 
   const fileId = activePane.activeFileId;
-  const currentEditor = fileId && editorCacheValue &&
-    editorCache.get(editorCacheKey(fileId,activePaneId)) === editorCacheValue &&
+  const currentEditor =
+    fileId &&
+    editorCacheValue &&
+    editorCache.get(
+      editorCacheKey(fileId, activePaneId),
+    ) === editorCacheValue &&
     editorCacheValue.shareDBDoc === shareDBDoc &&
     editorCacheValue.localPresence === localPresence &&
     editorCacheValue.docPresence === docPresence
-    ? editorCacheValue.editor : null;
+      ? editorCacheValue.editor
+      : null;
 
   // Every time the active file switches from one file to another,
   // the editor corresponding to the old file is removed from the DOM,
@@ -184,7 +201,8 @@ export const CodeEditor = ({
 
     // Add the editor and apply the prior scroll position to the DOM.
     codeEditorEl.appendChild(editorCacheValue.editor.dom);
-    if (connected !== false) activatePresence(editorCacheValue.editor);
+    if (connected !== false)
+      activatePresence(editorCacheValue.editor);
     editorCacheValue.editor.scrollDOM.scrollTo({
       top: editorCacheValue.scrollPosition ?? 0,
     });
@@ -207,7 +225,11 @@ export const CodeEditor = ({
   }, [codeEditorRef, editorCacheValue, currentEditor]);
 
   useEffect(() => {
-    if (connected !== false && currentEditor?.dom.isConnected) activatePresence(currentEditor, true);
+    if (
+      connected !== false &&
+      currentEditor?.dom.isConnected
+    )
+      activatePresence(currentEditor, true);
   }, [currentEditor, username, connected]);
 
   // Wait for the actual destination editor. An async
@@ -218,7 +240,10 @@ export const CodeEditor = ({
     if (editorCache.get(key) !== editorCacheValue) return;
     const view = editorCacheValue.editor;
     return followCursor(target, fileId, (wirePosition) => {
-      const position = toEditorPosition(view.state.doc.toString(), wirePosition);
+      const position = toEditorPosition(
+        view.state.doc.toString(),
+        wirePosition,
+      );
       if (position === undefined) return;
       if (
         view.dom.isConnected &&
@@ -229,7 +254,13 @@ export const CodeEditor = ({
         });
       }
     });
-  }, [target, fileId, activePaneId, editorCache, editorCacheValue]);
+  }, [
+    target,
+    fileId,
+    activePaneId,
+    editorCache,
+    editorCacheValue,
+  ]);
 
   // Focus the editor
   useEffect(() => {

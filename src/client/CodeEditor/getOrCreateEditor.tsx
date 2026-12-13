@@ -237,11 +237,17 @@ export const getOrCreateEditor = async ({
   const cacheKey = editorCacheKey(fileId, paneId);
 
   const cached = editorCache.get(cacheKey);
-  if (cached?.shareDBDoc === shareDBDoc &&
-      cached?.localPresence === localPresence && cached?.docPresence === docPresence) {
+  if (
+    cached?.shareDBDoc === shareDBDoc &&
+    cached?.localPresence === localPresence &&
+    cached?.docPresence === docPresence
+  ) {
     return cached as ExtendedEditorCacheValue;
   }
-  if (cached) { cached.editor.destroy(); editorCache.delete(cacheKey); }
+  if (cached) {
+    cached.editor.destroy();
+    editorCache.delete(cacheKey);
+  }
 
   // Cache miss
 
@@ -598,10 +604,16 @@ export const getOrCreateEditor = async ({
   // snapshot and recheck cache ownership before creating any listeners.
   if (!isCurrent()) return null;
   const winner = editorCache.get(cacheKey);
-  if (winner?.shareDBDoc === shareDBDoc &&
-      winner?.localPresence === localPresence && winner?.docPresence === docPresence)
+  if (
+    winner?.shareDBDoc === shareDBDoc &&
+    winner?.localPresence === localPresence &&
+    winner?.docPresence === docPresence
+  )
     return winner as ExtendedEditorCacheValue;
-  if (winner) { winner.editor.destroy(); editorCache.delete(cacheKey); }
+  if (winner) {
+    winner.editor.destroy();
+    editorCache.delete(cacheKey);
+  }
   const text = getAtPath(shareDBDoc.data, textPath);
   if (typeof text !== 'string') return null;
   const editor = new EditorView({

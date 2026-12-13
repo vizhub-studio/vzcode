@@ -1,13 +1,13 @@
 import { EditorView, ViewPlugin, ViewUpdate } from '@codemirror/view';
 import { toPresencePosition } from './presencePositions';
 
-type Publisher = (force?: boolean) => void;
+type Publisher = () => void;
 const publishers = new WeakMap<EditorView, Publisher>();
 const owners = new WeakMap<object, EditorView>();
 
 // A cached view is inactive until mounted/activated. Only one view owns
 // the shared LocalPresence, even if a host renders multiple panes.
-export const activatePresence = (view: EditorView) => publishers.get(view)?.(true);
+export const activatePresence = (view: EditorView) => publishers.get(view)?.();
 
 export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
   ViewPlugin.fromClass(class {

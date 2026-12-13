@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { VizFileId } from '@vizhub/viz-types';
-import { PaneId } from '../types';
+import { PaneId, Pane } from '../types';
 import { EditorView } from 'codemirror';
 
 export type EditorCacheValue = {
@@ -31,12 +31,20 @@ export const evictEditors = (cache: EditorCache, retain: (key: string, value: Ed
   }
 };
 
-export const useEditorCache = (document?: unknown, files?: Record<string, unknown> | null) => {
+const leafIds = (pane: Pane): string[] =>
+  pane.type === 'leafPane' ? [pane.id] : pane.children.flatMap(leafIds);
+
+export const useEditorCache = (document?: unknown, files?: Record<string, unknown> | null, pane?: Pane) => {
   const cache = useRef<EditorCache>(new Map()).current;
   useLayoutEffect(() => () => evictEditors(cache, () => false), [cache,document]);
   useLayoutEffect(() => {
-    if (files) evictEditors(cache, (key, value) =>
-      value.shareDBDoc === document && Object.hasOwn(files,key.slice(0,key.lastIndexOf('|'))));
-  }, [cache,document,files]);
+    const panes = pane ? new Set(leafIds(pane)) : null;
+    if (files) evictEditors(cache, (key, value) => {
+      const split = key.lastIndexOf('|');
+      return value.shareDBDoc === document &&
+        Object.hasOwn(files,key.slice(0,split)) &&
+        (!panes || panes.has(key.slice(split+1)));
+    });
+  }, [cache,document,files,pane]);
   return cache;
 };

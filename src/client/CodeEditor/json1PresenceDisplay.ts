@@ -101,6 +101,7 @@ export class PresenceWidget extends WidgetType {
     const span = doc.createElement('span');
     span.setAttribute('aria-hidden','true');
     span.className = 'cm-json1-presence';
+    span.dataset.presenceId = this.id;
     span.appendChild(doc.createElement('div'));
     const label = doc.createElement('div');
     label.className = 'remote-cursor-username';
@@ -113,6 +114,7 @@ export class PresenceWidget extends WidgetType {
     return span;
   }
   updateDOM(dom: HTMLElement) {
+    if (dom.dataset.presenceId !== this.id) return false;
     this.renderLabel(dom);
     return true;
   }

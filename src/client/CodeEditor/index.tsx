@@ -39,6 +39,8 @@ export const CodeEditor = ({
 }) => {
   const {
     activePane,
+    activePaneId,
+    connected,
     shareDBDoc,
     submitOperation,
     localPresence,
@@ -114,6 +116,7 @@ export const CodeEditor = ({
 
     const initEditor = async () => {
       const editor = await getOrCreateEditor({
+        paneId: activePaneId,
         fileId: activePane.activeFileId,
         shareDBDoc,
         filesPath,
@@ -145,6 +148,7 @@ export const CodeEditor = ({
     };
   }, [
     activePane,
+    activePaneId,
     stopFollowing,
     shareDBDoc,
     localPresence,
@@ -194,15 +198,15 @@ export const CodeEditor = ({
   }, [codeEditorRef, editorCacheValue]);
 
   useEffect(() => {
-    if (editorCacheValue?.editor.dom.isConnected) activatePresence(editorCacheValue.editor);
-  }, [editorCacheValue, username, localPresence, docPresence]);
+    if (connected !== false && editorCacheValue?.editor.dom.isConnected) activatePresence(editorCacheValue.editor);
+  }, [editorCacheValue, username, localPresence, docPresence, connected]);
 
   // Wait for the actual destination editor. An async
   // cache miss can leave the previous view mounted briefly.
   const fileId = activePane.activeFileId;
   useLayoutEffect(() => {
     if (!editorCacheValue || !target || !fileId) return;
-    const key = editorCacheKey(fileId, 'root');
+    const key = editorCacheKey(fileId, activePaneId);
     if (editorCache.get(key) !== editorCacheValue) return;
     const view = editorCacheValue.editor;
     return followCursor(target, fileId, (wirePosition) => {
@@ -217,7 +221,7 @@ export const CodeEditor = ({
         });
       }
     });
-  }, [target, fileId, editorCache, editorCacheValue]);
+  }, [target, fileId, activePaneId, editorCache, editorCacheValue]);
 
   // Focus the editor
   useEffect(() => {

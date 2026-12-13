@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { Presence, PresenceId } from '../types';
+import type { PresenceId } from '../types';
+import { readPresence } from './CodeEditor/presencePositions';
 import type { VZAction } from './vzReducer';
 
 // One listener for the entire document, even when the
@@ -29,16 +30,17 @@ export const usePresenceAutoFollow = ({
 
     const receive = (
       id: PresenceId,
-      presence: Presence | null,
+      presence: unknown,
     ) => {
       if (id === localId) return;
-      const path = presence?.start;
+      const path = (presence as {start?: unknown[]})?.start;
       const fileId = path?.[1];
+      const parsed = typeof fileId === 'string' ? readPresence(presence,['files',fileId,'text']) : undefined;
       if (
-        !presence ||
+        !parsed ||
         path?.[0] !== 'files' ||
         typeof fileId !== 'string' ||
-        !Object.hasOwn(currentFiles.current, fileId)
+        !currentFiles.current || !Object.hasOwn(currentFiles.current, fileId)
       ) {
         dispatch({ type: 'presence_left', id });
         return;
@@ -48,9 +50,9 @@ export const usePresenceAutoFollow = ({
         type: 'update_presence_indicator',
         presenceIndicator: {
           presenceId: id,
-          username: presence.username,
+          username: parsed.username,
           fileId,
-          cursor: Number(path[path.length - 1]),
+          cursor: parsed.from,
         },
       });
     };
@@ -59,7 +61,7 @@ export const usePresenceAutoFollow = ({
     for (const [id, value] of Object.entries(
       docPresence.remotePresences ?? {},
     )) {
-      receive(id, value as Presence);
+      receive(id, value);
     }
     return () => {
       docPresence.off('receive', receive);

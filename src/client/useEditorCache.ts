@@ -1,10 +1,13 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { VizFileId } from '@vizhub/viz-types';
-import { PaneId } from '../types';
+import { PaneId, Pane } from '../types';
 import { EditorView } from 'codemirror';
 
 export type EditorCacheValue = {
   editor: EditorView;
+  shareDBDoc?: unknown;
+  localPresence?: unknown;
+  docPresence?: unknown;
   themeCompartment: any;
   languageCompartment?: any;
   scrollPosition?: number;
@@ -22,14 +25,26 @@ export type EditorCache = Map<
   EditorCacheValue
 >;
 
-export const useEditorCache = () => {
-  // Singleton cache of CodeMirror instances
-  // These are created, but never destroyed.
-  // TODO consider invalidating this cache at some point.
-  // Right now these editor instances just keep accumulating,
-  // and they all retain their connections to ShareDB.
-  // This has not been an issue so far, but it could become one.
-  const editorCacheRef = useRef<EditorCache>(new Map());
+export const evictEditors = (cache: EditorCache, retain: (key: string, value: EditorCacheValue) => boolean) => {
+  for (const [key, value] of cache) {
+    if (!retain(key,value)) { cache.delete(key); value.editor.destroy(); }
+  }
+};
 
-  return editorCacheRef.current;
+const leafIds = (pane: Pane): string[] =>
+  pane.type === 'leafPane' ? [pane.id] : pane.children.flatMap(leafIds);
+
+export const useEditorCache = (document?: unknown, files?: Record<string, unknown> | null, pane?: Pane) => {
+  const cache = useRef<EditorCache>(new Map()).current;
+  useLayoutEffect(() => () => evictEditors(cache, () => false), [cache,document]);
+  useLayoutEffect(() => {
+    const panes = pane ? new Set(leafIds(pane)) : null;
+    if (files) evictEditors(cache, (key, value) => {
+      const split = key.lastIndexOf('|');
+      return value.shareDBDoc === document &&
+        Object.hasOwn(files,key.slice(0,split)) &&
+        (!panes || panes.has(key.slice(split+1)));
+    });
+  }, [cache,document,files,pane]);
+  return cache;
 };

@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { Username } from '../../types';
 import { followCursor } from './followCursor';
+import { activatePresence, deactivatePresence } from './json1PresenceBroadcast';
+import { toEditorPosition } from './presencePositions';
 import {
   editorCacheKey,
   EditorCacheValue,
@@ -37,6 +39,8 @@ export const CodeEditor = ({
 }) => {
   const {
     activePane,
+    activePaneId,
+    connected,
     shareDBDoc,
     submitOperation,
     localPresence,
@@ -107,11 +111,12 @@ export const CodeEditor = ({
   // Get the editor corresponding to the active file.
   // Looks in `editorCache` first, and if not found, creates a new editor.
   useEffect(() => {
-    if (!shareDBDoc) return;
+    if (!shareDBDoc || !activePane.activeFileId) { setEditorCacheValue(null); return; }
     let isMounted = true;
 
     const initEditor = async () => {
       const editor = await getOrCreateEditor({
+        paneId: activePaneId,
         fileId: activePane.activeFileId,
         shareDBDoc,
         filesPath,
@@ -128,6 +133,7 @@ export const CodeEditor = ({
         setIsAIChatOpen,
         setAIChatMessage,
         enableBuiltInAIChat,
+        isCurrent: () => isMounted,
       });
 
       if (isMounted) {
@@ -135,13 +141,14 @@ export const CodeEditor = ({
       }
     };
 
-    initEditor();
+    initEditor().catch((error) => { if (isMounted) console.error('Editor initialization failed', error); });
 
     return () => {
       isMounted = false;
     };
   }, [
     activePane,
+    activePaneId,
     stopFollowing,
     shareDBDoc,
     localPresence,
@@ -157,18 +164,27 @@ export const CodeEditor = ({
     enableBuiltInAIChat,
   ]);
 
+  const fileId = activePane.activeFileId;
+  const currentEditor = fileId && editorCacheValue &&
+    editorCache.get(editorCacheKey(fileId,activePaneId)) === editorCacheValue &&
+    editorCacheValue.shareDBDoc === shareDBDoc &&
+    editorCacheValue.localPresence === localPresence &&
+    editorCacheValue.docPresence === docPresence
+    ? editorCacheValue.editor : null;
+
   // Every time the active file switches from one file to another,
   // the editor corresponding to the old file is removed from the DOM,
   // and the editor corresponding to the new file is added to the DOM.
   useLayoutEffect(() => {
     // Guard against cases where page is still loading.
     if (!codeEditorRef.current) return;
-    if (!editorCacheValue) return; // Guard against null editorCacheValue
+    if (!currentEditor || !editorCacheValue) return;
 
     const codeEditorEl = codeEditorRef.current;
 
     // Add the editor and apply the prior scroll position to the DOM.
     codeEditorEl.appendChild(editorCacheValue.editor.dom);
+    if (connected !== false) activatePresence(editorCacheValue.editor);
     editorCacheValue.editor.scrollDOM.scrollTo({
       top: editorCacheValue.scrollPosition ?? 0,
     });
@@ -176,6 +192,7 @@ export const CodeEditor = ({
     return () => {
       // Remove the old editor from the DOM and store the current scroll position.
       // This happens every time `activeFileId` changes.
+      deactivatePresence(editorCacheValue.editor);
       if (
         editorCacheValue &&
         codeEditorEl?.contains(editorCacheValue.editor.dom)
@@ -187,17 +204,22 @@ export const CodeEditor = ({
         );
       }
     };
-  }, [codeEditorRef, editorCacheValue]);
+  }, [codeEditorRef, editorCacheValue, currentEditor]);
+
+  useEffect(() => {
+    if (connected !== false && currentEditor?.dom.isConnected) activatePresence(currentEditor, true);
+  }, [currentEditor, username, connected]);
 
   // Wait for the actual destination editor. An async
   // cache miss can leave the previous view mounted briefly.
-  const fileId = activePane.activeFileId;
   useLayoutEffect(() => {
     if (!editorCacheValue || !target || !fileId) return;
-    const key = editorCacheKey(fileId, 'root');
+    const key = editorCacheKey(fileId, activePaneId);
     if (editorCache.get(key) !== editorCacheValue) return;
     const view = editorCacheValue.editor;
-    return followCursor(target, fileId, (position) => {
+    return followCursor(target, fileId, (wirePosition) => {
+      const position = toEditorPosition(view.state.doc.toString(), wirePosition);
+      if (position === undefined) return;
       if (
         view.dom.isConnected &&
         position <= view.state.doc.length
@@ -207,17 +229,17 @@ export const CodeEditor = ({
         });
       }
     });
-  }, [target, fileId, editorCache, editorCacheValue]);
+  }, [target, fileId, activePaneId, editorCache, editorCacheValue]);
 
   // Focus the editor
   useEffect(() => {
-    if (editorWantsFocus && editorCacheValue) {
-      editorCacheValue.editor.focus();
+    if (editorWantsFocus && currentEditor) {
+      currentEditor.focus();
       editorNoLongerWantsFocus();
     }
   }, [
     editorWantsFocus,
-    editorCacheValue,
+    currentEditor,
     editorNoLongerWantsFocus,
   ]);
 

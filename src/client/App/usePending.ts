@@ -37,7 +37,7 @@ export const usePending = (
 
     // This happens when you type, but BEFORE
     // the changes are sent to the server.
-    shareDBDoc.on('before op', () => {
+    const beforeOp = () => {
       setPending(true);
 
       clearTimeout(lastOpTimerRef.current);
@@ -46,7 +46,12 @@ export const usePending = (
         // should be triggered only once, cause upcoming ops unschedule previous resetOnNoPending
         resetOnNoPending();
       }, runDelay);
-    });
+    };
+    shareDBDoc.on('before op', beforeOp);
+    return () => {
+      shareDBDoc.off('before op', beforeOp);
+      clearTimeout(lastOpTimerRef.current);
+    };
   }, [shareDBDoc, resetOnNoPending]);
 
   return pending;

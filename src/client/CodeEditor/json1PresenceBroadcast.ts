@@ -1,41 +1,73 @@
-import { ViewUpdate } from '@codemirror/view';
-import { EditorView } from 'codemirror';
+import { EditorView, ViewPlugin, ViewUpdate } from '@codemirror/view';
+import { toPresencePosition } from './presencePositions';
 
-// Deals with broadcasting changes in cursor location and selection.
-export const json1PresenceBroadcast = ({
-  path,
-  localPresence,
-  usernameRef,
-}) =>
-  // See https://discuss.codemirror.net/t/codemirror-6-proper-way-to-listen-for-changes/2395/10
-  EditorView.updateListener.of((viewUpdate: ViewUpdate) => {
-    // If this update modified the cursor / selection,
-    // we broadcast the selection update via ShareDB presence.
+type Publisher = (force?: boolean) => void;
+const publishers = new WeakMap<EditorView, Publisher>();
+const deactivators = new WeakMap<EditorView, () => void>();
+const owners = new WeakMap<object, EditorView>();
 
-    if (viewUpdate.selectionSet) {
-      // Isolate the single selection to use for presence.
-      // Unfortunately JSON1 with presence does not yet
-      // support multiple selections.
-      // See https://github.com/ottypes/json1/pull/25#issuecomment-1459616521
-      const selection =
-        viewUpdate.state.selection.ranges[0];
-      const { from, to } = selection;
+// A cached view is inactive until mounted/activated. Only one view owns
+// the shared LocalPresence, even if a host renders multiple panes.
+export const activatePresence = (view: EditorView, force = false) => publishers.get(view)?.(force);
+export const deactivatePresence = (view: EditorView) => deactivators.get(view)?.();
 
-      // Translate this into the form expected by json1Presence.
-      const presence = {
-        start: [...path, from],
-        end: [...path, to],
-
-        // We use a ref here so that the presence always broadcasts
-        // the latest username, in the case that it has been changed
-        // in the Settings mid-session.
-        username: usernameRef.current,
-      };
-
-      // Broadcast presence to remote clients!
-      // See https://github.com/share/sharedb/blob/master/examples/rich-text-presence/client.js#L71
-      localPresence.submit(presence, (error) => {
-        if (error) throw error;
+export const json1PresenceBroadcast = ({path, localPresence, usernameRef}) =>
+  ViewPlugin.fromClass(class {
+    private last = '';
+    private destroyed = false;
+    private queued = false;
+    private view: EditorView;
+    constructor(view: EditorView) {
+      this.view = view;
+      publishers.set(view, (force) => {
+        if (!view.dom.isConnected || this.destroyed) return;
+        if (force || owners.get(localPresence) !== view) this.last = '';
+        owners.set(localPresence, view);
+        this.publish();
       });
+      deactivators.set(view, () => this.release());
+    }
+    private publish() {
+      if (this.destroyed || !this.view.dom.isConnected || localPresence.connection?.canSend === false ||
+          owners.get(localPresence) !== this.view) return;
+      const {state} = this.view;
+      const {from, to} = state.selection.main;
+      const text = state.doc.toString();
+      const start = toPresencePosition(text, from), end = toPresencePosition(text, to);
+      if (start === undefined || end === undefined) return;
+      const payload = {start:[...path,start], end:[...path,end], username:usernameRef.current};
+      const key = JSON.stringify(payload);
+      if (key === this.last) return;
+      this.last = key;
+      try {
+        localPresence.submit(payload, (error) => {
+          if (error && this.last === key) this.last = '';
+        });
+      } catch {
+        this.last = '';
+      }
+    }
+    update(update: ViewUpdate) {
+      if (update.focusChanged && update.view.hasFocus && update.view.dom.isConnected) {
+        owners.set(localPresence, update.view);
+        this.last = '';
+      }
+      if (!(update.focusChanged || update.selectionSet || update.docChanged) || this.queued) return;
+      // Let the synchronous JSON1 binding submit the document edit first.
+      this.queued = true;
+      queueMicrotask(() => { this.queued = false; this.publish(); });
+    }
+    private release() {
+      if (owners.get(localPresence) === this.view) {
+        owners.delete(localPresence);
+        this.last = '';
+        try { localPresence.submit(null, () => {}); } catch { /* connection closed */ }
+      }
+    }
+    destroy() {
+      this.destroyed = true;
+      publishers.delete(this.view);
+      deactivators.delete(this.view);
+      this.release();
     }
   });

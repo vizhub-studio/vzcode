@@ -190,6 +190,7 @@ export const getOrCreateEditor = async ({
   setIsAIChatOpen,
   setAIChatMessage,
   enableBuiltInAIChat = true,
+  isCurrent = () => true,
 }: {
   // TODO pass this in from the outside
   paneId?: PaneId;
@@ -229,16 +230,18 @@ export const getOrCreateEditor = async ({
   // VZCode's built-in AI chat (hosts that own the AI entry point
   // disable it).
   enableBuiltInAIChat?: boolean;
-}): Promise<ExtendedEditorCacheValue> => {
+  isCurrent?: () => boolean;
+}): Promise<ExtendedEditorCacheValue | null> => {
   // Cache hit
 
   const cacheKey = editorCacheKey(fileId, paneId);
 
-  if (editorCache.has(cacheKey)) {
-    return editorCache.get(
-      cacheKey,
-    ) as ExtendedEditorCacheValue;
+  const cached = editorCache.get(cacheKey);
+  if (cached?.shareDBDoc === shareDBDoc &&
+      cached?.localPresence === localPresence && cached?.docPresence === docPresence) {
+    return cached as ExtendedEditorCacheValue;
   }
+  if (cached) { cached.editor.destroy(); editorCache.delete(cacheKey); }
 
   // Cache miss
 
@@ -246,9 +249,9 @@ export const getOrCreateEditor = async ({
   const textPath = [...filesPath, fileId, 'text'];
   const namePath = [...filesPath, fileId, 'name'];
   const content = shareDBDoc.data;
-  const text = getAtPath(content, textPath);
   const name = getAtPath(content, namePath);
 
+  if (typeof name !== 'string') return null;
   const fileExtension = getFileExtension(name);
 
   // Create a compartment for the theme so that it can be changed dynamically.
@@ -591,6 +594,16 @@ export const getOrCreateEditor = async ({
     }
   }
 
+  // Worker initialization may have awaited network work. Read the latest
+  // snapshot and recheck cache ownership before creating any listeners.
+  if (!isCurrent()) return null;
+  const winner = editorCache.get(cacheKey);
+  if (winner?.shareDBDoc === shareDBDoc &&
+      winner?.localPresence === localPresence && winner?.docPresence === docPresence)
+    return winner as ExtendedEditorCacheValue;
+  if (winner) { winner.editor.destroy(); editorCache.delete(cacheKey); }
+  const text = getAtPath(shareDBDoc.data, textPath);
+  if (typeof text !== 'string') return null;
   const editor = new EditorView({
     state: EditorState.create({
       doc: text,
@@ -600,6 +613,9 @@ export const getOrCreateEditor = async ({
 
   const editorCacheValue: ExtendedEditorCacheValue = {
     editor,
+    shareDBDoc,
+    localPresence,
+    docPresence,
     themeCompartment,
     languageCompartment,
     rainbowBracketsCompartment,

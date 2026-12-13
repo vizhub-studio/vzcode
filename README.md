@@ -704,3 +704,7 @@ stylesheet. Native modal controls use the original light VizHub palette;
 file-search controls retain the dark editor theme. The
 `test/editorStyleIsolation.test.ts` checks token values and forbids
 Bootstrap-era utility classes in production code.
+
+### Collaborative cursor coordinates
+
+VZCode keeps presence in its own CodeMirror extensions. The JSON1 presence wire offsets are Unicode code points; convert to/from UTF-16 at editor boundaries, including follow mode. This changes the interpretation of legacy astral-text cursor offsets, so deploy the updated clients together (reload existing sessions). Presence remains transient; document operations are unchanged.

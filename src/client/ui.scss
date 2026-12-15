@@ -215,6 +215,10 @@
   opacity: 0.65;
 }
 .vz-ui-modal {
+  /* Host resets (e.g. Tailwind Preflight) remove the UA dialog margin. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
   box-sizing: border-box;
   width: min(500px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);

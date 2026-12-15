@@ -405,6 +405,34 @@ test.describe('VZCode browser end-to-end', () => {
       .toBe(false);
   });
 
+  test('centers native dialogs even under a host margin reset', async ({
+    page,
+  }) => {
+    await page.addStyleTag({ content: 'dialog { margin: 0; }' });
+    await openFilesView(page);
+    for (const name of ['Create file', 'Create directory']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog).toBeVisible();
+      for (const viewport of [
+        { width: 1440, height: 900 },
+        { width: 390, height: 600 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await expect.poll(() => dialog.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          return Math.max(
+            Math.abs(rect.left - (window.innerWidth - rect.right)),
+            Math.abs(rect.top - (window.innerHeight - rect.bottom)),
+          );
+        })).toBeLessThanOrEqual(2);
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+  });
+
   test('uses AI Studio button and dialog styles', async ({
     page,
   }) => {

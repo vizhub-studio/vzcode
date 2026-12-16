@@ -18,6 +18,8 @@ import { VizContent } from '@vizhub/viz-types';
 import { createSubmitOperation } from '../../submitOperation.js';
 import { getGenerationMetadata } from 'editcodewithai';
 
+import type { ProviderLifecycle } from '../../llm-streaming-server/providerLifecycle.js';
+
 const DEBUG = false;
 
 export const handleAIChatMessage =
@@ -27,6 +29,7 @@ export const handleAIChatMessage =
     onGenerationFinished,
     model,
     aiRequestOptions,
+    providerLifecycle,
     enableReasoningTokens,
     baseCommitId,
     escalationLevel,
@@ -41,6 +44,7 @@ export const handleAIChatMessage =
     }) => Promise<void> | void;
     model?: string;
     aiRequestOptions?: any;
+    providerLifecycle?: ProviderLifecycle;
     enableReasoningTokens?: boolean;
     // Phase 3: explicit escalation base. Persisted on the chat so that
     // repeated "Try Harder" clicks are idempotent and do not depend on
@@ -94,6 +98,7 @@ export const handleAIChatMessage =
         content,
         model,
         aiRequestOptions,
+        providerLifecycle,
         enableReasoningTokens,
         onCreditDeduction,
         onGenerationFinished,
@@ -119,6 +124,7 @@ const processAIRequestAsync = async ({
   content,
   model,
   aiRequestOptions,
+  providerLifecycle,
   enableReasoningTokens,
   onCreditDeduction,
   onGenerationFinished,
@@ -128,6 +134,7 @@ const processAIRequestAsync = async ({
   content: string;
   model?: string;
   aiRequestOptions?: any;
+  providerLifecycle?: ProviderLifecycle;
   enableReasoningTokens?: boolean;
   onCreditDeduction?: any;
   onGenerationFinished?: (result: {
@@ -145,6 +152,7 @@ const processAIRequestAsync = async ({
       enableReasoningTokens: enableReasoningTokens ?? true,
       model,
       aiRequestOptions,
+      providerLifecycle,
     });
 
     // Create server-side runCode function using shareDBDoc

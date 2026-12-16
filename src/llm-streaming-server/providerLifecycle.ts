@@ -43,14 +43,22 @@ export function createProviderAttempt(
         throw new Error('Provider attempt already used');
       invoked = true;
       if (init?.signal?.aborted)
-        throw new Error('Provider request aborted before send');
+        throw new Error(
+          'Provider request aborted before send',
+        );
       if (!(await hooks.beforeProviderSend(attempt)))
         throw new Error('Provider request not authorized');
       sent = true;
       // Do not allow redirects to create unobserved requests.
-      return transport(input, { ...init, redirect: 'error' });
+      return transport(input, {
+        ...init,
+        redirect: 'error',
+      });
     }) as typeof fetch,
-    async finish(completed: boolean, generationId?: string) {
+    async finish(
+      completed: boolean,
+      generationId?: string,
+    ) {
       if (finished) return;
       finished = true;
       const outcome = !sent
@@ -67,7 +75,9 @@ export function createProviderAttempt(
       } catch {
         // Missing receipt must be reconciled by the host. Never
         // invalidate a completed edit or attempt another provider send.
-        console.error('[ProviderLifecycle] Outcome callback failed');
+        console.error(
+          '[ProviderLifecycle] Outcome callback failed',
+        );
       }
     },
   };

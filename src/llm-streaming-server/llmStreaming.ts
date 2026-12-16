@@ -1,5 +1,8 @@
 import OpenAI from 'openai';
-import { createProviderAttempt, type ProviderLifecycle } from './providerLifecycle.js';
+import {
+  createProviderAttempt,
+  type ProviderLifecycle,
+} from './providerLifecycle.js';
 import {
   parseMarkdownFiles,
   StreamingMarkdownParser,
@@ -77,7 +80,9 @@ export const createLLMFunction = ({
       ? createProviderAttempt(providerLifecycle, modelName)
       : undefined;
     const openRouterClient = new OpenAI({
-      ...(providerAttempt ? { maxRetries: 0, fetch: providerAttempt.fetch } : {}),
+      ...(providerAttempt
+        ? { maxRetries: 0, fetch: providerAttempt.fetch }
+        : {}),
       apiKey: apiKey,
       baseURL:
         aiRequestOptions?.baseURL ||
@@ -282,9 +287,14 @@ export const createLLMFunction = ({
         openRouterClient.chat.completions.create as any
       )(requestConfig);
       for await (const chunk of stream) {
-        if (chunk.choices?.some((choice: any) => choice.finish_reason != null))
+        if (
+          chunk.choices?.some(
+            (choice: any) => choice.finish_reason != null,
+          )
+        )
           sawFinish = true;
-        if (!generationId && chunk.id) generationId = chunk.id;
+        if (!generationId && chunk.id)
+          generationId = chunk.id;
         if (slowMode) {
           await new Promise((resolve) =>
             setTimeout(resolve, 500),
@@ -333,9 +343,11 @@ export const createLLMFunction = ({
           // Handle usage information
           DEBUG && console.log('Usage:', chunk.usage);
         }
-
       }
-      await providerAttempt?.finish(sawFinish, generationId);
+      await providerAttempt?.finish(
+        sawFinish,
+        generationId,
+      );
     } catch (error) {
       await providerAttempt?.finish(false, generationId);
       throw error;

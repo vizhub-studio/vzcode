@@ -42,10 +42,10 @@ export function createProviderAttempt(
       if (invoked || finished)
         throw new Error('Provider attempt already used');
       invoked = true;
-      if (!(await hooks.beforeProviderSend(attempt)))
-        throw new Error('Provider request not authorized');
       if (init?.signal?.aborted)
         throw new Error('Provider request aborted before send');
+      if (!(await hooks.beforeProviderSend(attempt)))
+        throw new Error('Provider request not authorized');
       sent = true;
       // Do not allow redirects to create unobserved requests.
       return transport(input, { ...init, redirect: 'error' });

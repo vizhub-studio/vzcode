@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { createProviderAttempt, type ProviderLifecycle } from './providerLifecycle.js';
 import {
   parseMarkdownFiles,
   StreamingMarkdownParser,
@@ -48,12 +49,14 @@ export const createLLMFunction = ({
   enableReasoningTokens = false,
   model,
   aiRequestOptions,
+  providerLifecycle,
 }: {
   shareDBDoc: ShareDBDoc<ExtendedVizContent>;
   chatId: VizChatId;
   enableReasoningTokens?: boolean;
   model?: string;
   aiRequestOptions?: any;
+  providerLifecycle?: ProviderLifecycle;
 }) => {
   return async (fullPrompt: string) => {
     // Create OpenRouter client for reasoning token support
@@ -66,7 +69,15 @@ export const createLLMFunction = ({
       );
     }
 
+    const modelName =
+      model ||
+      process.env.VZCODE_EDIT_WITH_AI_MODEL_NAME ||
+      'anthropic/claude-haiku-4.5';
+    const providerAttempt = providerLifecycle
+      ? createProviderAttempt(providerLifecycle, modelName)
+      : undefined;
     const openRouterClient = new OpenAI({
+      ...(providerAttempt ? { maxRetries: 0, fetch: providerAttempt.fetch } : {}),
       apiKey: apiKey,
       baseURL:
         aiRequestOptions?.baseURL ||
@@ -83,12 +94,6 @@ export const createLLMFunction = ({
     let currentEditingFileName = null;
     let accumulatedTextChunk = '';
     let currentFileContent = '';
-
-    // Stream the response with reasoning tokens
-    const modelName =
-      model ||
-      process.env.VZCODE_EDIT_WITH_AI_MODEL_NAME ||
-      'anthropic/claude-haiku-4.5';
 
     // Create streaming AI message
     createStreamingAIMessage(shareDBDoc, chatId);
@@ -267,67 +272,73 @@ export const createLLMFunction = ({
     //   };
     // }
 
-    const stream = await (
-      openRouterClient.chat.completions.create as any
-    )(requestConfig);
-
     let reasoningStarted = false;
     let contentStarted = false;
     let firstNonCodeChunkProcessed = false;
 
-    for await (const chunk of stream) {
-      if (slowMode) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 500),
-        );
-      }
-      const delta = chunk.choices[0]?.delta as any; // Type assertion for OpenRouter-specific reasoning fields
-
-      if (delta?.reasoning && enableReasoningTokens) {
-        // Handle reasoning tokens (thinking) - only if enabled
-        if (!reasoningStarted) {
-          reasoningStarted = true;
-          updateStreamingStatus(
-            shareDBDoc,
-            chatId,
-            'Thinking...',
+    let sawFinish = false;
+    try {
+      const stream = await (
+        openRouterClient.chat.completions.create as any
+      )(requestConfig);
+      for await (const chunk of stream) {
+        if (chunk.choices?.some((choice: any) => choice.finish_reason != null))
+          sawFinish = true;
+        if (!generationId && chunk.id) generationId = chunk.id;
+        if (slowMode) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, 500),
           );
         }
-        reasoningContent += delta.reasoning;
-        updateAIScratchpad(
-          shareDBDoc,
-          chatId,
-          reasoningContent,
-        );
-      } else if (delta?.content) {
-        // Handle regular content tokens
-        if (!contentStarted) {
-          contentStarted = true;
-          if (reasoningStarted) {
-            // Clear reasoning when content starts
-            updateAIScratchpad(shareDBDoc, chatId, '');
+        const delta = chunk.choices[0]?.delta as any; // Type assertion for OpenRouter-specific reasoning fields
+
+        if (delta?.reasoning && enableReasoningTokens) {
+          // Handle reasoning tokens (thinking) - only if enabled
+          if (!reasoningStarted) {
+            reasoningStarted = true;
+            updateStreamingStatus(
+              shareDBDoc,
+              chatId,
+              'Thinking...',
+            );
           }
-          // // Set initial content generation status
-          // updateStreamingStatus(
-          //   shareDBDoc,
-          //   chatId,
-          //   'Formulating a plan...',
-          // );
+          reasoningContent += delta.reasoning;
+          updateAIScratchpad(
+            shareDBDoc,
+            chatId,
+            reasoningContent,
+          );
+        } else if (delta?.content) {
+          // Handle regular content tokens
+          if (!contentStarted) {
+            contentStarted = true;
+            if (reasoningStarted) {
+              // Clear reasoning when content starts
+              updateAIScratchpad(shareDBDoc, chatId, '');
+            }
+            // // Set initial content generation status
+            // updateStreamingStatus(
+            //   shareDBDoc,
+            //   chatId,
+            //   'Formulating a plan...',
+            // );
+          }
+
+          const chunkContent = delta.content;
+          chunks.push(chunkContent);
+
+          await parser.processChunk(chunkContent);
+          fullContent += chunkContent;
+        } else if (chunk.usage) {
+          // Handle usage information
+          DEBUG && console.log('Usage:', chunk.usage);
         }
 
-        const chunkContent = delta.content;
-        chunks.push(chunkContent);
-
-        await parser.processChunk(chunkContent);
-        fullContent += chunkContent;
-      } else if (chunk.usage) {
-        // Handle usage information
-        DEBUG && console.log('Usage:', chunk.usage);
       }
-
-      if (!generationId && chunk.id) {
-        generationId = chunk.id;
-      }
+      await providerAttempt?.finish(sawFinish, generationId);
+    } catch (error) {
+      await providerAttempt?.finish(false, generationId);
+      throw error;
     }
     await parser.flushRemaining();
 

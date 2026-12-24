@@ -193,3 +193,116 @@ test('standalone PNG remains exact raw base64; SVG stays editable; unknown binar
     'Unsupported',
   );
 });
+
+test('a directory drop retains each relative path and a read-only drop stays out of OT', async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  const drop = () =>
+    page.locator('.vz-file-imports').evaluate((el) => {
+      const file = new File(
+        [new Uint8Array([1])],
+        'logo.png',
+        { type: 'image/png' },
+      );
+      const dir = {
+        name: 'theme',
+        isDirectory: true,
+        createReader() {
+          let first = true;
+          return {
+            readEntries(ok) {
+              if (first) {
+                first = false;
+                ok([
+                  {
+                    name: file.name,
+                    isFile: true,
+                    file: (done) => done(file),
+                  },
+                ]);
+              } else ok([]);
+            },
+          };
+        },
+      };
+      const event = new Event('drop', {
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: {
+          items: [
+            { kind: 'file', webkitGetAsEntry: () => dir },
+          ],
+          files: [],
+        },
+      });
+      el.dispatchEvent(event);
+    });
+  await drop();
+  await expect(
+    page.getByRole('button', {
+      name: 'theme/logo.png',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    (window as any).mediaTest.setState('disabled'),
+  );
+  await expect(
+    page.getByRole('button', {
+      name: 'theme/logo.png',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await drop();
+  await expect(page.getByRole('alert')).toContainText(
+    'disabled',
+  );
+  expect(
+    await page.evaluate(
+      () => (window as any).mediaTest.log,
+    ),
+  ).toEqual(['upload:theme/logo.png:true']);
+  expect(
+    await page.evaluate(
+      () => (window as any).mediaTest.writes,
+    ),
+  ).toEqual({});
+});
+
+for (const [name, width] of [
+  ['desktop', 1280],
+  ['phone', 390],
+] as const) {
+  test(
+    'review media controls at ' + name + ' width',
+    async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(fixture);
+      await uploads(page).setInputFiles([
+        png,
+        audio,
+        video,
+      ]);
+      await expect(
+        page.getByRole('button', {
+          name: 'clip.webm',
+          exact: true,
+        }),
+      ).toBeVisible();
+      const sidebar = page.locator('.vz-sidebar');
+      expect(
+        await sidebar.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth + 1,
+        ),
+      ).toBeTruthy();
+      await sidebar.screenshot({
+        path: info.outputPath(
+          'media-sidebar-' + name + '.png',
+        ),
+      });
+    },
+  );
+}

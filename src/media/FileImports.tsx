@@ -77,9 +77,10 @@ function Imports({
   const writable = snapshot.state === 'writable';
   useLayoutEffect(() => {
     live.current = true;
+    const activeJobs = jobs.current;
     return () => {
       live.current = false;
-      jobs.current.forEach((c) => c.abort());
+      activeJobs.forEach((c) => c.abort());
     };
   }, []);
   useEffect(() => {
@@ -219,6 +220,13 @@ function Imports({
       )}
       {over && <p role="status">Drop files here</p>}
       {children}
+      {!children &&
+        !snapshot.entries.length &&
+        writable && (
+          <p className="vz-upload-hint">
+            Drop files or folders here.
+          </p>
+        )}
       {adapter &&
         snapshot.entries.length > 0 &&
         snapshot.state !== 'disabled' && (

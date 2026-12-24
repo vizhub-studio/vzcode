@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { VZSidebar } from '../src/client/VZSidebar';
 import { VZCodeContext } from '../src/client/VZCodeContext';
 import { SplitPaneResizeContext } from '../src/client/SplitPaneResizeContext';
 import type {
   EditorMediaAdapter,
-  MediaEntry,
   MediaSnapshot,
 } from '../src/media/types';
 

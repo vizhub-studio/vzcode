@@ -653,7 +653,7 @@ export const VZSidebar = ({
                 )}
                 createFile={createFile}
               >
-                {filesExist ? (
+                {filesExist && (
                   fileTree.children.map((entity) => {
                     const { fileId } =
                       entity as FileTreeFile;
@@ -670,13 +670,6 @@ export const VZSidebar = ({
                       />
                     );
                   })
-                ) : (
-                  <div className="empty">
-                    <div className="empty-text">
-                      Choose Upload files or drop a folder
-                      here to add files.
-                    </div>
-                  </div>
                 )}
               </FileImports>
             </div>

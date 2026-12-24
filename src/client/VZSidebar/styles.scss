@@ -1685,8 +1685,57 @@
   }
 }
 
-.vz-file-imports {
+.vz-sidebar .sidebar-files:has(> .vz-file-imports) {
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.vz-file-imports {
+  flex: 1;
+  padding: 0.25rem;
+  font-family: var(--vz-font-body, sans-serif);
+  .vz-upload-hint {
+    margin: 0.65rem 0.25rem;
+    font-size: 0.8rem;
+  }
+  > button,
+  .vz-media-row button,
+  .vz-file-outcome button {
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--vz-color-neutral-03);
+    border-radius: 5px;
+    padding: 0.25rem 0.5rem;
+    margin: 0.12rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    &:hover:not(:disabled) {
+      background: var(--vz-color-hover-dark);
+    }
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+  .vz-media-row {
+    border-top: 1px solid var(--vz-color-neutral-03);
+  }
+  .vz-media-row small {
+    font-size: 0.72rem;
+  }
+  .vz-media-row > button {
+    font-weight: 600;
+    text-align: left;
+  }
+  .vz-file-outcome {
+    font-size: 0.8rem;
+  }
+  .vz-file-outcome progress {
+    max-width: 100%;
+  }
+
   overflow-wrap: anywhere;
   &.drag-over {
     outline: 1px dashed currentColor;

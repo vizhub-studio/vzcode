@@ -59,7 +59,7 @@ export function MediaRow({
       setPreview(null);
       el.close();
     };
-  }, [action, adapter, entry.name, entry.version]);
+  }, [action, adapter, entry]);
 
   const remove = async () => {
     if (

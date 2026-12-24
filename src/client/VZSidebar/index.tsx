@@ -653,7 +653,7 @@ export const VZSidebar = ({
                 )}
                 createFile={createFile}
               >
-                {filesExist && (
+                {filesExist &&
                   fileTree.children.map((entity) => {
                     const { fileId } =
                       entity as FileTreeFile;
@@ -669,8 +669,7 @@ export const VZSidebar = ({
                         }
                       />
                     );
-                  })
-                )}
+                  })}
               </FileImports>
             </div>
           )}

@@ -41,7 +41,7 @@ import { assignUserColor } from '../presenceColor';
 import { Listing } from './Listing';
 import { Search } from './Search';
 import { DeleteConfirmationModal } from './DeleteConfirmationModal';
-import { useDragAndDrop } from './useDragAndDrop';
+import { FileImports } from '../../media/FileImports.js';
 import { createAICopyPasteHandlers } from './aiCopyPaste';
 import {
   enableLiveKit,
@@ -142,6 +142,8 @@ export const VZSidebar = ({
 }) => {
   const {
     files,
+    createFile,
+    mediaAdapter,
     openTab,
     setIsSettingsOpen,
     setIsDocOpen,
@@ -245,14 +247,6 @@ export const VZSidebar = ({
     fileTree &&
     fileTree.children &&
     fileTree.children.length > 0;
-
-  const {
-    isDragOver,
-    handleDragEnter,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-  } = useDragAndDrop();
 
   const picker = useRef<HTMLDialogElement>(null);
   const selected = roster.find(
@@ -637,14 +631,7 @@ export const VZSidebar = ({
             </OverlayTrigger>
           )}
         </div>
-        <div
-          className="files"
-          id="sidebar-view-container"
-          onDragEnter={handleDragEnter}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
+        <div className="files" id="sidebar-view-container">
           {isAIChatOpen ? (
             <div className="sidebar-ai-chat">
               <AIChatWrapper />
@@ -659,47 +646,32 @@ export const VZSidebar = ({
             </div>
           ) : (
             <div className="sidebar-files">
-              {isDragOver ? (
-                <div className="empty drag-over">
-                  <div className="empty-text">
-                    It looks like you don&apos;t have any
-                    files yet! Click the &quot;Create
-                    file&quot; button above to create your
-                    first file.
-                  </div>
-                  <div className="empty-text">
-                    Drop files here!
-                  </div>
-                </div>
-              ) : filesExist ? (
-                fileTree.children.map((entity) => {
-                  const { fileId } = entity as FileTreeFile;
-                  const { path } = entity as FileTree;
-                  const key = fileId ? fileId : path;
-                  return (
-                    <Listing
-                      key={key}
-                      entity={entity}
-                      handleFileClick={handleFileClick}
-                      handleFileDoubleClick={
-                        handleFileDoubleClick
-                      }
-                    />
-                  );
-                })
-              ) : (
-                <div className="empty">
-                  <div className="empty-text">
-                    It looks like you don&apos;t have any
-                    files yet! Click the &quot;Create
-                    file&quot; button above to create your
-                    first file.
-                  </div>
-                  <div className="empty-text">
-                    Drop files here!
-                  </div>
-                </div>
-              )}
+              <FileImports
+                adapter={mediaAdapter}
+                sourceNames={Object.values(files ?? {}).map(
+                  (f) => f.name,
+                )}
+                createFile={createFile}
+              >
+                {filesExist && (
+                  fileTree.children.map((entity) => {
+                    const { fileId } =
+                      entity as FileTreeFile;
+                    const { path } = entity as FileTree;
+                    const key = fileId ? fileId : path;
+                    return (
+                      <Listing
+                        key={key}
+                        entity={entity}
+                        handleFileClick={handleFileClick}
+                        handleFileDoubleClick={
+                          handleFileDoubleClick
+                        }
+                      />
+                    );
+                  })
+                )}
+              </FileImports>
             </div>
           )}
         </div>

@@ -38,6 +38,7 @@ export const useVZCodeState = ({
   initialUsername,
   initialSidebarView,
   renderVisualEditorEmptyState,
+  mediaAdapter,
   codeError = null,
   connected,
   pending,
@@ -428,6 +429,7 @@ export const useVZCodeState = ({
     toggleSearchFocused,
 
     renderVisualEditorEmptyState,
+    mediaAdapter,
     isVisualEditorOpen,
     setIsVisualEditorOpen,
 

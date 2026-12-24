@@ -24,7 +24,7 @@
     "dev": "cross-env EDITOR_PORT=5173 concurrently \"npm run test-interactive\" \"vite\"",
     "build": "vite build && npm run build:server",
     "build:server": "tsc --project tsconfig.server.json",
-    "build-release": "vite build --mode release && npm run build:server",
+    "build-release": "vite build --mode release && npm run build:server && npm run build:media",
     "preview": "concurrently \"npm run test-interactive\" \"vite preview\"",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
@@ -32,7 +32,8 @@
     "prepublishOnly": "npm run build-release",
     "upgrade": "ncu -x react,react-dom,@types/react,@types/react-dom -u",
     "test:package": "node scripts/test-packaged-cli.mjs",
-    "test:sync": "vitest run test/workspaceSync.test.ts test/workspaceSyncServer.test.ts"
+    "test:sync": "vitest run test/workspaceSync.test.ts test/workspaceSyncServer.test.ts",
+    "build:media": "tsc -p tsconfig.media.json"
   },
   "repository": {
     "type": "git",

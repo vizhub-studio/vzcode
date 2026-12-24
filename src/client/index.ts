@@ -30,3 +30,5 @@ export { assignUserColor } from './presenceColor';
 export { mergeFileChanges } from 'editcodewithai';
 
 export * from './Icons';
+
+export * from '../media/index.js';

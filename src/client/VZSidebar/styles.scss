@@ -1684,3 +1684,33 @@
     }
   }
 }
+
+.vz-file-imports {
+  min-height: 100%;
+  overflow-wrap: anywhere;
+  &.drag-over {
+    outline: 1px dashed currentColor;
+    outline-offset: -2px;
+  }
+  .vz-media-rows {
+    list-style: none;
+    padding: 0;
+  }
+  .vz-media-row,
+  .vz-file-outcome {
+    padding: 0.3rem;
+  }
+  .vz-media-row small {
+    display: block;
+  }
+  .vz-media-row dialog {
+    max-width: min(90vw, 38rem);
+  }
+  .vz-media-row dialog img,
+  .vz-media-row dialog video,
+  .vz-media-row dialog audio {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+  }
+}

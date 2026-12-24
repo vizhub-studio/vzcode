@@ -1,3 +1,4 @@
+import type { EditorMediaAdapter } from '../../media/types.js';
 import {
   VZInitialSidebarView,
   VisualEditorEmptyReason,
@@ -22,6 +23,7 @@ import { EditorCache } from '../useEditorCache';
 
 // The type of the object provided by this context.
 export type VZCodeContextValue = {
+  mediaAdapter?: EditorMediaAdapter;
   content: VizContent | null;
   shareDBDoc: ShareDBDoc<VizContent> | null;
   submitOperation: (
@@ -236,6 +238,8 @@ export type VZCodeContextValue = {
 };
 
 export interface VZCodeProviderProps {
+  /** Omit for standalone storage. Keep a scoped instance even when denied. */
+  mediaAdapter?: EditorMediaAdapter;
   content: VizContent;
   shareDBDoc: ShareDBDoc<VizContent>;
   submitOperation: SubmitOperation;

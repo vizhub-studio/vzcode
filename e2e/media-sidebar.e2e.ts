@@ -274,7 +274,7 @@ test('a directory drop retains each relative path and a read-only drop stays out
 
 for (const [name, width] of [
   ['desktop', 1280],
-  ['phone', 390],
+  ['phone', 320],
 ] as const) {
   test(
     'review media controls at ' + name + ' width',

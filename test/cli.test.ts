@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,32 @@ describe('VZCode CLI', () => {
     expect(missing.stderr).toContain(
       'Workspace is not a directory',
     );
+  }, 15000);
+
+  it('says when the port is taken, and prints no .env notice', async () => {
+    const blocker = net.createServer();
+    await new Promise<void>((resolve) =>
+      blocker.listen(0, '127.0.0.1', resolve),
+    );
+    const { port } = blocker.address() as net.AddressInfo;
+    const dir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'vzcode-cli-port-'),
+    );
+    try {
+      const result = invoke(
+        dir,
+        '--no-open',
+        '--port=' + port,
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        'Port ' + port + ' is already in use',
+      );
+      expect(result.stdout).not.toContain('.env');
+    } finally {
+      blocker.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }, 15000);
 
   it('starts a local server and persists ShareDB edits', async () => {

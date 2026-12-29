@@ -193,8 +193,20 @@ The Keyboard Shortcuts panel in the editor lists additional shortcuts.
 
 ## Optional integrations
 
-To configure AI chat, copy `.env.example` to `.env` and set
-`VZCODE_EDIT_WITH_AI_API_KEY`. The optional
+VZCode needs no configuration to edit files. AI chat is hidden until you set
+an API key, such as an [OpenRouter](https://openrouter.ai) key, in the shell
+that starts VZCode:
+
+```bash
+export VZCODE_EDIT_WITH_AI_API_KEY=your_openrouter_api_key
+vzcode .
+```
+
+In a source checkout of this repository, you can instead copy `.env.example`
+to `.env` and set it there. VZCode does not read `.env` files from the
+workspace you open.
+
+The optional
 `VZCODE_EDIT_WITH_AI_MODEL_NAME` selects a model, and
 `VZCODE_EDIT_WITH_AI_BASE_URL` can point to an OpenAI-compatible endpoint.
 With an OpenRouter key, the chat composer offers the five Leaf models and

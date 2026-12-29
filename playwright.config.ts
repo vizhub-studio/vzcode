@@ -46,6 +46,8 @@ export default defineConfig({
       env: {
         E2E_WORKSPACE: workspaceDir,
         E2E_BACKEND_PORT: '3030',
+        // Shows AI chat. It is never sent anywhere by these tests.
+        VZCODE_EDIT_WITH_AI_API_KEY: 'e2e-placeholder',
       },
     },
     {

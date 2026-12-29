@@ -118,7 +118,12 @@ full runtime mode coverage and browser E2E proof are follow-up work.
 private copy. Before merging, install the released package with its exact
 version and commit the regenerated lockfile. Do not publish or install a
 speculative version. Run the focused Vitest suite and browser verification
-with a known local CSV fixture after that dependency is available.
+with a known local CSV fixture after that dependency is available. The
+packed CLI browser test is `e2e/portable-viz.e2e.ts`, opt in with
+`VZCODE_PACKED_E2E=1 npm run e2e -- portable-viz.e2e.ts` after building the
+current distributable. The v1 Runtime uses
+Magic Sandbox to inline non-HTML files and intercept local fetch requests;
+the browser test verifies nested CSV access and no external network request.
 
 ## Development
 

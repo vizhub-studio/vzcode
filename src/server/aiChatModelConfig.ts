@@ -4,12 +4,18 @@ import {
   type AIChatModelConfig,
 } from '../aiChatModels.js';
 
+/** AI chat needs a key; without one the client hides it. */
+export function isAIChatConfigured(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(env.VZCODE_EDIT_WITH_AI_API_KEY?.trim());
+}
+
 /** Expose only model IDs and labels, never credentials. */
 export function getStandaloneAIChatModelConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): AIChatModelConfig | undefined {
-  if (!env.VZCODE_EDIT_WITH_AI_API_KEY?.trim())
-    return undefined;
+  if (!isAIChatConfigured(env)) return undefined;
   const baseURL = env.VZCODE_EDIT_WITH_AI_BASE_URL;
   if (
     baseURL &&

@@ -166,6 +166,14 @@ async function main(): Promise<void> {
     actualPort = await server.listen(options.port, HOST);
   } catch (error) {
     await server.close();
+    if (error.code === 'EADDRINUSE') {
+      throw new Error(
+        'Port ' +
+          options.port +
+          ' is already in use. VZCode may already be running there. ' +
+          'Use --port=<port> to choose another port.',
+      );
+    }
     throw error;
   }
 

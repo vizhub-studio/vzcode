@@ -1,5 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
-import type { AIChatModelConfig } from '../../aiChatModels';
+import { useContext, useState } from 'react';
 import ShareDBClient from 'sharedb-client-browser/dist/sharedb-client-umd.cjs';
 import { json1Presence } from '../../ot';
 import { Username } from '../../types';
@@ -30,6 +29,7 @@ import { useShareDB } from './useShareDB';
 import { useESLint } from '../useESLint';
 import { enableLiveKit } from '../featureFlags';
 import { getInitialSidebarViewFromSearch } from './initialSidebarView';
+import { useAIChatAvailability } from './useAIChatAvailability';
 
 // Instantiate the Prettier worker.
 const prettierWorker = new PrettierWorker();
@@ -61,25 +61,6 @@ const PersistUsername = () => {
 };
 
 function App() {
-  const [aiChatModelConfig, setAIChatModelConfig] =
-    useState<AIChatModelConfig>();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/ai-chat-models', { signal: controller.signal })
-      .then((response) =>
-        response.ok ? response.json() : null,
-      )
-      .then((config) => {
-        if (!controller.signal.aborted) {
-          setAIChatModelConfig(config ?? undefined);
-        }
-      })
-      .catch(() => {
-        // Older or unconfigured runners have no model selector.
-      });
-    return () => controller.abort();
-  }, []);
-
   const {
     shareDBDoc,
     content,
@@ -103,10 +84,7 @@ function App() {
   // Get the initial username from localStorage.
   const initialUsername: Username = useInitialUsername();
 
-  // Open the Files panel when the URL names a file.
-  const [initialSidebarView] = useState(() =>
-    getInitialSidebarViewFromSearch(window.location.search),
-  );
+  const aiChat = useAIChatAvailability();
 
   //@ts-ignore
   const serverUrl = import.meta.env.VITE_LIVEKIT_URL; //Vite only parses VITE_ prefixed environment variables
@@ -134,8 +112,9 @@ function App() {
     <>
       <WorkspaceConflictBanner />
       <div className="app">
-        <VZLeft />
+        <VZLeft enableAIChat={aiChat?.enabled} />
         <VZMiddle
+          enableAIChat={aiChat?.enabled}
           aiCopilotEndpoint={
             enableCopilot ? '/ai-copilot' : null
           }
@@ -151,6 +130,9 @@ function App() {
     </>
   );
 
+  // The first view depends on this, so wait instead of switching views.
+  if (!aiChat) return null;
+
   return (
     <SplitPaneResizeProvider>
       <VZCodeProvider
@@ -161,7 +143,10 @@ function App() {
         docPresence={docPresence}
         prettierWorker={prettierWorker}
         initialUsername={initialUsername}
-        initialSidebarView={initialSidebarView}
+        initialSidebarView={getInitialSidebarViewFromSearch(
+          window.location.search,
+          aiChat.enabled,
+        )}
         connected={connected}
         pending={pending}
         liveKitRoomName={liveKitRoomName}
@@ -172,7 +157,7 @@ function App() {
         setLiveKitConnection={setLiveKitConnection}
         aiChatEndpoint="/ai-chat-message"
         aiChatOptions={{}}
-        aiChatModelConfig={aiChatModelConfig}
+        aiChatModelConfig={aiChat.modelConfig}
       >
         {enableLiveKit ? (
           <LiveKitRoom

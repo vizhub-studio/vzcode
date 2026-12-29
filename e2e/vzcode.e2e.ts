@@ -155,6 +155,30 @@ test.describe('VZCode browser end-to-end', () => {
     ).toBeVisible();
   });
 
+  test('opens Files and hides AI chat when it is not configured', async ({
+    page,
+  }) => {
+    await page.route('**/ai-chat-models', (route) =>
+      route.fulfill({
+        json: { enabled: false, modelConfig: null },
+      }),
+    );
+    await page.goto('/');
+    await expectConnected(page);
+    await expect(
+      page.locator('#files-icon'),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page
+        .locator('.file-or-directory')
+        .filter({ hasText: 'index.js' })
+        .first(),
+    ).toBeVisible();
+    await expect(page.locator('#ai-chat-icon')).toHaveCount(
+      0,
+    );
+  });
+
   test('two clients converge on edits in real time', async ({
     browser,
   }) => {

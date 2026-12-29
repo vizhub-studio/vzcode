@@ -5,7 +5,10 @@ import {
   resolveAIChatModel,
   resolveAIChatRequestModel,
 } from '../src/aiChatModels';
-import { getStandaloneAIChatModelConfig } from '../src/server/aiChatModelConfig';
+import {
+  getStandaloneAIChatModelConfig,
+  isAIChatConfigured,
+} from '../src/server/aiChatModelConfig';
 
 describe('AI chat model selection', () => {
   it('exposes the five Leaf models without exposing credentials', () => {
@@ -39,6 +42,25 @@ describe('AI chat model selection', () => {
           'http://localhost:8080/v1',
       }),
     ).toBeUndefined();
+  });
+  it('is configured by a key alone, including for custom endpoints', () => {
+    const VZCODE_EDIT_WITH_AI_API_KEY = 'secret';
+    expect(isAIChatConfigured({})).toBe(false);
+    expect(
+      isAIChatConfigured({
+        VZCODE_EDIT_WITH_AI_API_KEY: ' ',
+      }),
+    ).toBe(false);
+    expect(
+      isAIChatConfigured({ VZCODE_EDIT_WITH_AI_API_KEY }),
+    ).toBe(true);
+    expect(
+      isAIChatConfigured({
+        VZCODE_EDIT_WITH_AI_API_KEY,
+        VZCODE_EDIT_WITH_AI_BASE_URL:
+          'http://localhost:8080/v1',
+      }),
+    ).toBe(true);
   });
   it('uses only allowed selections and never overrides a fixed host model', () => {
     const config = {

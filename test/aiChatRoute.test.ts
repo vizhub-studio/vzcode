@@ -24,6 +24,7 @@ const AI_ENV_KEYS = [
   'VZCODE_AI_BASE_URL',
   'VZCODE_EDIT_WITH_AI_API_KEY',
   'VZCODE_EDIT_WITH_AI_BASE_URL',
+  'VZCODE_EDIT_WITH_AI_MODEL_NAME',
 ];
 
 const waitFor = async (
@@ -133,6 +134,31 @@ describe('POST /ai-chat-message', () => {
       } else {
         process.env[key] = savedEnv[key];
       }
+    }
+  });
+
+  it('tells the client when AI chat is not configured', async () => {
+    const read = async () =>
+      (
+        await fetch(
+          `http://127.0.0.1:${port}/ai-chat-models`,
+          { headers: { Cookie: cookie } },
+        )
+      ).json();
+    expect(await read()).toEqual({
+      enabled: false,
+      modelConfig: null,
+    });
+    process.env.VZCODE_EDIT_WITH_AI_API_KEY = 'secret';
+    try {
+      const configured = await read();
+      expect(configured.enabled).toBe(true);
+      expect(configured.modelConfig.models).toHaveLength(5);
+      expect(JSON.stringify(configured)).not.toContain(
+        'secret',
+      );
+    } finally {
+      delete process.env.VZCODE_EDIT_WITH_AI_API_KEY;
     }
   });
 

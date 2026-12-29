@@ -498,4 +498,26 @@ describe('standalone filesystem synchronization', () => {
     expect(doc.data.files[id].text).toBe('editor saved');
     expect(doc.data.workspaceConflicts).toEqual([]);
   });
+
+  it('saves an edit that is still waiting when it stops', async () => {
+    fs.writeFileSync(filePath('last.js'), 'before\n');
+    await start({ autoSave: true });
+    const id = idByName('last.js')!;
+    await new Promise<void>((resolve, reject) =>
+      doc.submitOp(
+        diff(doc.data, {
+          ...doc.data,
+          files: {
+            ...doc.data.files,
+            [id]: { name: 'last.js', text: 'after\n' },
+          },
+        }),
+        (error: Error | null) =>
+          error ? reject(error) : resolve(),
+      ),
+    );
+    expect(read('last.js')).toBe('before\n');
+    await server.close();
+    expect(read('last.js')).toBe('after\n');
+  });
 });

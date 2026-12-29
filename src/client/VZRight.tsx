@@ -22,6 +22,17 @@ type ExtendedVizContent = VizContent & {
 
 const enableIframe = true;
 
+// Visualization code must not reach the editor page or its session, so
+// never add `allow-same-origin` here.
+const PREVIEW_SANDBOX = [
+  'allow-scripts',
+  'allow-downloads',
+  'allow-forms',
+  'allow-modals',
+  'allow-pointer-lock',
+  'allow-popups',
+].join(' ');
+
 export const VZRight = () => {
   const runtimeRef = useRef<VizHubRuntime | null>(null);
   const isFirstRunRef = useRef(true);
@@ -118,7 +129,10 @@ export const VZRight = () => {
   return (
     <div className="right">
       {enableIframe ? (
-        <iframe ref={iframeRef}></iframe>
+        <iframe
+          ref={iframeRef}
+          sandbox={PREVIEW_SANDBOX}
+        ></iframe>
       ) : null}
     </div>
   );

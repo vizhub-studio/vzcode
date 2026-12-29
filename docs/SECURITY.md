@@ -22,6 +22,23 @@ code editor, not a multi-tenant production service.
   the entire workspace. Use separate processes/workspaces when isolation
   between users is required.
 
+## Visualization preview
+
+The preview runs in a sandboxed iframe with an opaque origin. Visualization
+code can't read the editor page, use its session or navigate it away. As a
+result, browser storage such as `localStorage` and cookies isn't available to
+a visualization in the preview. Never add `allow-same-origin` to it.
+
+## Desktop window
+
+With `--desktop`, the CLI stays the workspace server and the native app is a
+window onto it. The CLI writes the private access URL to the app's standard
+input. It is not in the app's arguments, environment or logs, and the CLI
+doesn't print it in this mode. The app opens only `http://127.0.0.1` URLs. It
+has no Tauri commands, capabilities, or filesystem and dialog plugins, so
+nothing in the window can use native features. It exits when its input closes,
+which happens however the CLI ends. Release builds have no developer tools.
+
 ## Workspace confinement
 
 The initial workspace scan ignores symbolic links and nonregular files.

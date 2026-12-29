@@ -88,11 +88,12 @@ function checkExecutable(file, kind, frontendAssets) {
   assert.ok(fs.existsSync(file), 'Missing ' + file);
   const bytes = fs.readFileSync(file);
   assert.equal(executableKind(bytes), kind, file);
-  // Tauri embeds the frontend, with its paths, in the executable.
+  // Tauri embeds the start page, with its paths, in the executable.
+  // The editor itself comes from the CLI's server.
   for (const asset of frontendAssets) {
     assert.ok(
       bytes.includes(asset),
-      file + ' does not embed the frontend file ' + asset,
+      file + ' does not embed the start page file ' + asset,
     );
   }
   return bytes;
@@ -110,15 +111,15 @@ function verify(target, outDir) {
   );
 
   const html = fs.readFileSync(
-    path.join(root, 'dist', 'index.html'),
+    path.join(root, 'src-tauri', 'shell', 'index.html'),
     'utf8',
   );
   const frontendAssets = [
-    ...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g),
+    ...html.matchAll(/(?:src|href)="(\/[^"]+)"/g),
   ].map((match) => match[1]);
   assert.ok(
-    frontendAssets.some((asset) => asset.endsWith('.js')),
-    'dist/index.html has no built JavaScript',
+    frontendAssets.length,
+    'The start page has no asset to look for',
   );
 
   const executable = path.join(release, spec.executable);

@@ -142,9 +142,10 @@ export const PresenceNotifications = ({
   return presenceNotifications.length > 0 ? (
     <div className="vz-notification">
       {presenceNotifications.map(
-        ({ user, join, presenceId }) => (
+        ({ user, join, presenceId }, index) => (
           <div
-            key={presenceId}
+            // Someone can join and leave while both notices show.
+            key={`${presenceId}:${index}`}
             className="vz-notification-item"
           >
             {join

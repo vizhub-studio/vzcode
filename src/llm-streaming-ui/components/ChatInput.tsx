@@ -59,6 +59,7 @@ const ChatInputComponent = ({
   enableAskMode = false,
   enableVoiceInput = false,
   renderChatVoiceInput,
+  modelSelector,
 }: ChatInputProps) => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [hostVoiceBusy, setHostVoiceBusy] = useState(false);
@@ -219,7 +220,7 @@ const ChatInputComponent = ({
       )}
       <div className="ai-chat-input-group">
         <textarea
-          rows={10}
+          rows={3}
           value={displayValue}
           readOnly={isHostVoiceBusy}
           onChange={handleChange}
@@ -234,12 +235,10 @@ const ChatInputComponent = ({
           aria-label="Chat message input"
         />
         <div className="ai-chat-input-footer">
-          <span className="ai-chat-hint">
-            {aiChatMessage && !isHostVoiceBusy
-              ? 'Press Enter to send'
-              : ''}
-          </span>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="ai-chat-footer-start">
+            {modelSelector}
+          </div>
+          <div className="ai-chat-footer-end">
             {renderChatVoiceInput
               ? renderChatVoiceInput({
                   value: aiChatMessage,

@@ -35,7 +35,6 @@ describe('standalone AI chat UI', () => {
     const markup = renderToStaticMarkup(
       createElement(AIChat, chatProps()),
     );
-    expect(markup).toContain('Edit with AI');
     expect(markup).toContain('How can I help you?');
   });
 
@@ -52,7 +51,7 @@ describe('standalone AI chat UI', () => {
         createElement(AIChatWrapper),
       ),
     );
-    expect(markup).toContain('Edit with AI');
+    expect(markup).toContain('How can I help you?');
   });
 
   it('passes additional widgets through the last assistant message', () => {

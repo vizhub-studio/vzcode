@@ -1,6 +1,8 @@
 export interface AIChatModelOption {
   id: string;
   label: string;
+  /** Picker section heading; options sharing one are listed together. */
+  group?: string;
 }
 
 /** Without a catalog, the host fixes the model and no picker is shown. */
@@ -27,6 +29,24 @@ export const LEAF_AI_CHAT_MODELS: readonly AIChatModelOption[] =
     },
     { id: 'z-ai/glm-5.3-flash', label: 'GLM 5.3 Flash' },
   ];
+
+/** Sections in first-appearance order, for the picker. */
+export function groupModels(
+  models: readonly AIChatModelOption[],
+) {
+  const sections = new Map<
+    string | undefined,
+    AIChatModelOption[]
+  >();
+  for (const model of models) {
+    const section = sections.get(model.group) ?? [];
+    sections.set(model.group, [...section, model]);
+  }
+  return [...sections].map(([group, models]) => ({
+    group,
+    models,
+  }));
+}
 
 export function resolveAIChatModel(
   config: AIChatModelConfig | undefined,

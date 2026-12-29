@@ -7,6 +7,7 @@ import {
   enableDiffView,
   enableVoiceInput,
 } from '../featureFlags';
+import { groupModels } from '../../aiChatModels';
 
 /**
  * Bridges VZCode's context into the standalone `AIChat` component.
@@ -64,19 +65,29 @@ export const AIChatWrapper = () => {
         setSelectedAIChatModel ? (
           <select
             aria-label="AI chat model"
-            className="vz-chat-button vz-chat-button--outline-secondary"
-            style={{ maxWidth: '100%', margin: '4px 8px' }}
+            className="vz-chat-button ai-chat-model-select"
             value={selectedAIChatModel}
             onChange={(event) =>
               setSelectedAIChatModel(event.target.value)
             }
           >
-            {aiChatModelConfig.models.map(
-              ({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ),
+            {groupModels(aiChatModelConfig.models).map(
+              ({ group, models }) => {
+                const options = models.map(
+                  ({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ),
+                );
+                return group ? (
+                  <optgroup key={group} label={group}>
+                    {options}
+                  </optgroup>
+                ) : (
+                  options
+                );
+              },
             )}
           </select>
         ) : undefined

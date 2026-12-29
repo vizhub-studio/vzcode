@@ -197,10 +197,6 @@ export const AIChat = ({
         >
           {isEmptyState ? (
             <div className="ai-chat-empty">
-              <div className="ai-chat-empty-icon">✨</div>
-              <h3 className="ai-chat-empty-title">
-                Edit with AI
-              </h3>
               <div className="ai-chat-empty-text">
                 How can I help you?
               </div>
@@ -369,8 +365,8 @@ export const AIChat = ({
         </div>
       </div>
       <div className="ai-chat-input-fixed">
-        {modelSelector}
         <ChatInput
+          modelSelector={modelSelector}
           aiChatMessage={aiChatMessage}
           setAIChatMessage={setAIChatMessage}
           onSendMessage={handleSendMessageWithSelection}

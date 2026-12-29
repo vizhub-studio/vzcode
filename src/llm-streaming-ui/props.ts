@@ -101,6 +101,8 @@ export interface AIChatProps {
 
 /** Props for the chat input field. */
 export interface ChatInputProps {
+  /** Optional model picker, shown beside Send. */
+  modelSelector?: ReactNode;
   aiChatMessage: string;
   setAIChatMessage: (message: string) => void;
   onSendMessage: () => void;

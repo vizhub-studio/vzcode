@@ -63,18 +63,6 @@
   padding: 20px;
   overflow-y: auto;
 
-  .ai-chat-empty-icon {
-    font-size: 42px;
-    margin-bottom: 15px;
-  }
-
-  .ai-chat-empty-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--vz-color-neutral-04);
-    margin-bottom: 15px;
-  }
-
   .ai-chat-empty-text {
     font-size: 14px;
     color: var(--vz-color-neutral-04);
@@ -539,8 +527,6 @@
 
 .ai-chat-input-container {
   min-width: 0;
-  border-top: 1px solid var(--vz-color-neutral-02);
-  padding-top: 10px;
   background: var(--vz-color-neutral-01);
 }
 
@@ -596,34 +582,41 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin-bottom: 0;
+  background: var(--vz-color-neutral-02);
+  border: 1px solid #334262;
+  border-radius: 6px;
+
+  &:focus-within {
+    border-color: var(--vz-color-primary-01);
+  }
 
   textarea {
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
     flex: 1;
-    background: var(--vz-color-neutral-02) !important;
-    border: 1px solid var(--vz-color-neutral-03) !important;
-    color: var(--vz-color-neutral-04) !important;
-    border-radius: 8px;
+    background: transparent !important;
+    border: 0 !important;
+    color: #f1f5f9 !important;
     padding: 10px 12px;
     font-size: 14px;
-    font-family: var(--vzcode-font-family);
+    font-family: inherit;
     resize: none;
-    min-height: 48px;
-    line-height: 1.4;
+    field-sizing: content;
+    min-height: 80px;
+    max-height: 240px;
+    line-height: 1.5;
 
+    /* The surrounding composer shows focus. */
     &:focus {
       outline: none !important;
-      border-color: var(--vz-color-primary-01) !important;
-      box-shadow: 0 0 0 2px rgba(38, 67, 153, 0.2) !important;
-      color: var(--vz-color-neutral-04) !important;
+      box-shadow: none !important;
     }
 
     &::placeholder {
-      color: var(--vz-color-neutral-03) !important;
+      color: #94a3b8 !important;
+      opacity: 1;
     }
 
     &:disabled {
@@ -636,24 +629,29 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 12px;
-    color: var(--vz-color-neutral-03);
+    gap: 8px;
+    padding: 6px;
+    font-size: 14px;
     min-height: 40px; // Prevent layout jumping
+  }
 
-    .ai-chat-hint {
-      font-style: italic;
-      flex: 1;
-    }
+  .ai-chat-footer-start {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ai-chat-footer-end {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
   }
 
   .ai-chat-send-button {
-    border-radius: 8px;
-    padding: 8px 16px;
+    padding: 6px 14px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
-    min-width: 80px;
     flex-shrink: 0;
 
     &.vz-chat-button--primary {
@@ -679,9 +677,9 @@
     }
 
     &:disabled {
-      background: var(--vz-color-neutral-03);
-      border-color: var(--vz-color-neutral-03);
-      color: var(--vz-color-neutral-02);
+      background: #334262;
+      border-color: #334262;
+      color: #cbd5e1;
       cursor: not-allowed;
     }
   }
@@ -892,6 +890,23 @@
     border-color: #3866e9;
     background: transparent;
   }
+  .vz-chat-button.ai-chat-model-select {
+    max-width: 100%;
+    border-color: transparent;
+    background: transparent;
+    text-overflow: ellipsis;
+
+    &:hover {
+      background: #334262;
+    }
+
+    /* The open menu is drawn by the browser, which defaults to white. */
+    option,
+    optgroup {
+      background: #202e46;
+      color: #f1f5f9;
+    }
+  }
   .vz-chat-button--outline-secondary {
     border-color: #e0e8ff;
     background: transparent;
@@ -927,11 +942,7 @@
   .vz-chat-button-group
   .vz-chat-button:disabled,
 .ai-chat-input-group .ai-chat-send-button:disabled {
-  opacity: 0.5;
-}
-.ai-chat-input-group textarea:focus {
-  border-color: var(--vz-color-primary-01) !important;
-  box-shadow: 0 0 0 2px rgba(3, 102, 214, 0.3) !important;
+  opacity: 1;
 }
 .jump-to-latest-button {
   transition:

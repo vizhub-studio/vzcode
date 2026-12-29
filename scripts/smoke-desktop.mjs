@@ -6,7 +6,7 @@
 // Prerequisites: npm run build-release and a native build.
 // Usage: node scripts/smoke-desktop.mjs
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -38,7 +38,7 @@ const reporter = http.createServer((req, res) => {
   if (name) {
     reports[name] = {
       at: Date.now(),
-      ...JSON.parse(url.searchParams.get('report')),
+      report: JSON.parse(url.searchParams.get('report')),
     };
   }
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -80,6 +80,11 @@ send();
 setInterval(send, 500);
 `;
 
+if (process.platform === 'win32') {
+  process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS =
+    '--remote-debugging-port=9333';
+}
+
 const tmp = fs.mkdtempSync(
   path.join(os.tmpdir(), 'vzcode desktop smoke '),
 );
@@ -117,7 +122,7 @@ try {
   };
 
   for (const [name, child] of Object.entries(windows)) {
-    const { at, ...report } = await until(
+    const report = await until(
       'the preview in the ' + name,
       () => {
         assert.equal(
@@ -125,7 +130,7 @@ try {
           null,
           'The CLI for the ' + name + ' exited',
         );
-        return reports[name];
+        return reports[name]?.report;
       },
       60000,
     );
@@ -161,6 +166,74 @@ try {
     );
     console.log(name + ' closed with its CLI');
   }
+} catch (error) {
+  // TEMPORARY: find out why Windows previews never report.
+  const facts = [error.message];
+  if (process.platform === 'win32') {
+    const targets = async () =>
+      (
+        await (
+          await fetch('http://127.0.0.1:9333/json/list', {
+            signal: AbortSignal.timeout(5000),
+          })
+        ).json()
+      ).map(({ type, title, url }) => [
+        type,
+        title,
+        url.replace(/token=.*/, 'token=[hidden]'),
+      ]);
+    const note = async (label, read) => {
+      try {
+        facts.push(
+          label + ': ' + JSON.stringify(await read()),
+        );
+      } catch (problem) {
+        facts.push(
+          label +
+            ' failed: ' +
+            problem.message +
+            ' ' +
+            problem.cause,
+        );
+      }
+    };
+    const processes = () =>
+      execFileSync('powershell', [
+        '-Command',
+        'Get-Process vzcode,msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName + " " + $_.Id + " responding=" + $_.Responding + " title=" + $_.MainWindowTitle }',
+      ])
+        .toString()
+        .split('\r\n');
+    await note('processes', processes);
+    await note('webview targets', targets);
+    for (const child of children) child.kill('SIGKILL');
+    await sleep(4000);
+    await note('processes after CLI kill', processes);
+    const { findDesktopApp } =
+      await import('../dist/desktop.js');
+    const app = spawn(
+      findDesktopApp(
+        fileURLToPath(new URL('..', import.meta.url)),
+      ),
+      [],
+      { stdio: 'ignore' },
+    );
+    await sleep(8000);
+    await note('start page processes', processes);
+    await note('start page targets', targets);
+    app.kill();
+  }
+  facts.push(
+    'CLI output: ' +
+      children
+        .map((c) => c.output + ' exit=' + c.exitCode)
+        .join(' || '),
+  );
+  console.log(
+    '::error title=Desktop smoke::' +
+      facts.join('%0A').replace(/\r?\n/g, ' / '),
+  );
+  throw error;
 } finally {
   for (const child of children) child.kill('SIGKILL');
   reporter.closeAllConnections();

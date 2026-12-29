@@ -64,7 +64,21 @@ const report = {
   nativeBridge: await attempt(
     () => typeof parent.__TAURI_INTERNALS__,
   ),
-  ownBridge: typeof window.__TAURI_INTERNALS__,
+  // Windows puts Tauri's bridge in every frame, so check that it can't
+  // do anything. If it could, this would also close the window.
+  nativeCalls: await Promise.all(
+    ['app|version', 'window|title', 'window|close', 'window|destroy'].map(
+      (command) =>
+        attempt(() =>
+          Promise.race([
+            window.__TAURI_INTERNALS__.invoke('plugin:' + command, {
+              label: 'main',
+            }),
+            new Promise((_, reject) => setTimeout(reject, 2000)),
+          ]),
+        ),
+    ),
+  ),
   session: await attempt(async () =>
     (await fetch(new URL('/auth/status', editor), {
       credentials: 'include',
@@ -133,7 +147,7 @@ try {
     assert.deepEqual(report, {
       parentPage: 'blocked',
       nativeBridge: 'blocked',
-      ownBridge: 'undefined',
+      nativeCalls: Array(4).fill('blocked'),
       session: 'blocked',
     });
     assert.ok(

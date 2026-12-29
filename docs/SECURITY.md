@@ -36,7 +36,8 @@ window onto it. The CLI writes the private access URL to the app's standard
 input. It is not in the app's arguments, environment or logs, and the CLI
 doesn't print it in this mode. The app opens only `http://127.0.0.1` URLs. It
 has no Tauri commands, capabilities, or filesystem and dialog plugins, so
-nothing in the window can use native features. It exits when its input closes,
+nothing in the window can use native features. (On Windows, Tauri adds its
+bridge object to the preview too. Every call through it is refused.) It exits when its input closes,
 which happens however the CLI ends. Release builds have no developer tools.
 
 ## Workspace confinement

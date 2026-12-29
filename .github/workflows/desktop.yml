@@ -1,0 +1,119 @@
+name: Desktop build
+
+# Proves that the native app builds. It never publishes: the bundles are
+# unsigned, short-lived and for developer inspection only.
+#
+# Because of the path filter, don't make this a required check.
+on:
+  pull_request:
+    paths: &native-inputs
+      - '.github/workflows/desktop.yml'
+      - 'scripts/verify-desktop-bundle.mjs'
+      - 'src-tauri/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'tsconfig*.json'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches:
+      - main
+    paths: *native-inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUST_VERSION: '1.101.0'
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            runner: macos-15
+            target: aarch64-apple-darwin
+            bundle: app
+          - name: macOS Intel
+            runner: macos-15
+            target: x86_64-apple-darwin
+            bundle: app
+          - name: Windows x64
+            runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+          # The oldest supported Ubuntu keeps the required glibc low.
+          - name: Linux x64
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundle: appimage
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Linux build packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf xdg-utils
+
+      - name: Install Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$RUST_VERSION"
+
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            src-tauri/target/${{ matrix.target }}/release/build
+            src-tauri/target/${{ matrix.target }}/release/deps
+            src-tauri/target/${{ matrix.target }}/release/.fingerprint
+          key: desktop-${{ matrix.runner }}-${{ matrix.target }}-${{ env.RUST_VERSION }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Without a tag, release name or release ID this only builds.
+      - name: Build the native bundle
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        with:
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} -- --locked
+
+      - name: Verify and pack the bundle
+        run: node scripts/verify-desktop-bundle.mjs ${{ matrix.target }} desktop-artifacts
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: vzcode-desktop-unsigned-${{ matrix.target }}-${{ github.sha }}
+          path: desktop-artifacts/
+          if-no-files-found: error
+          retention-days: 7

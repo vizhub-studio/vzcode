@@ -229,8 +229,9 @@ Changes that affect the native app are also built in CI for macOS (Apple
 Silicon and Intel), Windows x64 and Linux x64. Those bundles are unsigned,
 kept for seven days, and meant for developers checking a build, not for
 distribution. Each has a `manifest.json` with file sizes, SHA-256 hashes and,
-on Linux, the minimum glibc version. Linux also needs WebKitGTK 4.1's
-runtime support, and Windows needs WebView2.
+on Linux, the minimum glibc version. The AppImage needs FUSE 2, or start it
+with `--appimage-extract-and-run`. Windows needs WebView2. These builds don't
+connect to a workspace yet.
 
 ## Embedding the Visual Editor in a host application
 

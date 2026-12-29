@@ -1,4 +1,6 @@
 use std::io::{self, BufRead, IsTerminal};
+#[cfg(windows)]
+use tauri::Manager;
 use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
 
 /// Passed by the CLI, which then writes the workspace address to stdin.
@@ -53,13 +55,24 @@ pub fn run() {
         Some(url) => (WebviewUrl::External(url.clone()), window_title()),
         None => (WebviewUrl::default(), "VZCode".into()),
       };
-      let window = WebviewWindowBuilder::new(app, "main", url)
+      let builder = WebviewWindowBuilder::new(app, "main", url)
         .title(title)
         .inner_size(1200.0, 800.0)
         .min_inner_size(800.0, 600.0)
         // Let the editor handle dropped files, as it does in a browser.
-        .disable_drag_drop_handler()
-        .build()?;
+        .disable_drag_drop_handler();
+
+      // Windows opened at the same moment can fail to start when they
+      // share a WebView2 profile. Browser storage is per port anyway.
+      #[cfg(windows)]
+      let builder = match session.as_ref().and_then(|url| url.port()) {
+        Some(port) => {
+          let profiles = app.path().app_local_data_dir()?.join("profiles");
+          builder.data_directory(profiles.join(port.to_string()))
+        }
+        None => builder,
+      };
+      let window = builder.build()?;
 
       // create menu
       let reload_item = tauri::menu::MenuItemBuilder::new("Hard Reload")

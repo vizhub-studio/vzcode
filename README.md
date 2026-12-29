@@ -88,6 +88,38 @@ The package smoke test installs the tarball into a temporary directory and
 checks HTTP assets, ShareDB/WebSocket editing, disk persistence, and
 shutdown. It requires npm registry access to install package dependencies.
 
+### Portable .viz documents (first slice)
+
+Once the shared `@vizhub/viz-format` dependency is released and installed,
+`vzcode ./chart.viz` opens a validated portable document locally without
+an account. Open the Files panel, edit existing HTML/CSS/JS and local CSV
+files, then click **Save .viz copy** to download a new archive. The input
+file is never overwritten. The editor session is in memory, not an extracted
+filesystem workspace; save your copy before stopping the CLI.
+
+Opening does not start Runtime, fetch authored URLs or install packages.
+The preview is deliberately separate and requires **Preview explicitly**,
+a browser supporting credentialless iframes, the exact bundled Runtime version,
+and the supported v1 HTML mode without external dependencies or limitations.
+Other compatible text archives remain editable even when preview is blocked.
+The first slice rejects binary or unsupported text files, preserves
+unmodified source/CSV bytes and supported metadata, and refuses to save
+added, removed or renamed paths. Edits to files with CRLF line endings use
+LF on save; unchanged files retain original bytes.
+
+This is an editor, not a general untrusted-code execution environment.
+The preview uses opaque sandboxed credentials, restrictive resource CSP and
+no host resolvers. Arbitrary code explicitly previewed may still attempt to
+navigate its own frame; browser and OS isolation are not interchangeable.
+External dependency resolution, integrity verification during replay,
+full runtime mode coverage and browser E2E proof are follow-up work.
+
+**Development gate:** this draft consumes the named shared codec, not a
+private copy. Before merging, install the released package with its exact
+version and commit the regenerated lockfile. Do not publish or install a
+speculative version. Run the focused Vitest suite and browser verification
+with a known local CSV fixture after that dependency is available.
+
 ## Development
 
 - **Backlog & Issues**: Use the [repository issue tracker](https://github.com/vizhub-studio/vzcode/issues) and [pull requests](https://github.com/vizhub-studio/vzcode/pulls). Historical organization project-board links are not the maintained onboarding entry point.

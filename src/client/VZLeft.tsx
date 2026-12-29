@@ -18,15 +18,18 @@ export const VZLeft = ({
   enableUsernameField = true,
   enableAIChat,
   aiChatButtonEvent,
+  portable = false,
 }: {
   enableUsernameField?: boolean;
   enableAIChat?: boolean;
   aiChatButtonEvent?: string;
+  portable?: boolean;
 } = {}) => {
   return (
     <div className="left">
       <VZSidebar
         enableAIChat={enableAIChat}
+        portable={portable}
         aiChatButtonEvent={aiChatButtonEvent}
       />
       <VZSettings
@@ -37,7 +40,7 @@ export const VZLeft = ({
       />
       <CreateFileModal />
       <CreateDirModal />
-      {enableLiveKit && <VoiceChatModal />}
+      {enableLiveKit && !portable && <VoiceChatModal />}
     </div>
   );
 };

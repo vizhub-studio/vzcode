@@ -20,6 +20,8 @@ import { VZLeft } from '../VZLeft';
 import { VZMiddle } from '../VZMiddle';
 import { VZResizer } from '../VZResizer';
 import { VZRight } from '../VZRight';
+import { PortableVizPanel } from '../PortableVizPanel';
+import type { PortableVizInfo } from '../../server/portableVizSession.js';
 import { WorkspaceConflictBanner } from '../WorkspaceConflictBanner';
 import {
   useInitialUsername,
@@ -61,6 +63,20 @@ const PersistUsername = () => {
 };
 
 function App() {
+  // Do not mount an auto-running preview while session mode is unknown.
+  const [portable, setPortable] = useState<PortableVizInfo | null>();
+  const [statusError, setStatusError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/portable-viz/status', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Session unavailable');
+        return response.json();
+      })
+      .then((info) => { if (!controller.signal.aborted) setPortable(info); })
+      .catch(() => { if (!controller.signal.aborted) setStatusError(true); });
+    return () => controller.abort();
+  }, []);
   const [aiChatModelConfig, setAIChatModelConfig] =
     useState<AIChatModelConfig>();
   useEffect(() => {
@@ -134,14 +150,19 @@ function App() {
     <>
       <WorkspaceConflictBanner />
       <div className="app">
-        <VZLeft />
+        <VZLeft enableAIChat={portable === null ? undefined : false} portable={!!portable} />
         <VZMiddle
+          enableAIChat={portable === null}
           aiCopilotEndpoint={
             enableCopilot ? '/ai-copilot' : null
           }
           esLintSource={esLintSource}
         />
-        {enableRightPanel ? <VZRight /> : null}
+        {portable === undefined ? (
+          <p role="status">{statusError ? 'Unable to determine session mode. Preview disabled.' : 'Loading session…'}</p>
+        ) : portable ? (
+          <PortableVizPanel info={portable} connected={connected} pending={pending} />
+        ) : enableRightPanel ? <VZRight /> : null}
         <VZResizer side="left" />
         {enableRightPanel ? (
           <VZResizer side="right" />
@@ -170,11 +191,11 @@ function App() {
         setLiveKitToken={setLiveKitToken}
         liveKitConnection={liveKitConnection}
         setLiveKitConnection={setLiveKitConnection}
-        aiChatEndpoint="/ai-chat-message"
+        aiChatEndpoint={portable === null ? '/ai-chat-message' : undefined}
         aiChatOptions={{}}
-        aiChatModelConfig={aiChatModelConfig}
+        aiChatModelConfig={portable === null ? aiChatModelConfig : undefined}
       >
-        {enableLiveKit ? (
+        {enableLiveKit && portable === null ? (
           <LiveKitRoom
             audio={true}
             token={liveKitToken}

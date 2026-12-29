@@ -61,6 +61,7 @@ export const VZSidebar = ({
   // When set, clicking the button dispatches this custom event instead
   // of opening VZCode's built-in AI chat, letting the host handle it.
   aiChatButtonEvent,
+  portable = false,
   createFileTooltipText = (
     <>
       <strong>New file</strong>
@@ -139,6 +140,7 @@ export const VZSidebar = ({
   visualEditorToolTipText?: React.ReactNode;
   enableAIChat?: boolean;
   aiChatButtonEvent?: string;
+  portable?: boolean;
 }) => {
   const {
     files,
@@ -608,7 +610,7 @@ export const VZSidebar = ({
             </button>
           </OverlayTrigger>
           {/* Start Voice Chat */}
-          {enableLiveKit && (
+          {enableLiveKit && !portable && (
             <OverlayTrigger
               placement="right"
               overlay={
@@ -726,9 +728,9 @@ export const VZSidebar = ({
             : !connected
               ? 'Connection Lost'
               : pending
-                ? 'Saving...'
+                ? (portable ? 'Syncing edits...' : 'Saving...')
                 : saved
-                  ? 'Saved.'
+                  ? (portable ? 'Edits in memory' : 'Saved.')
                   : 'Connected'}
           <div className="connection">
             <div

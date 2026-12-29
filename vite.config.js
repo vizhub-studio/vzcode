@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const runtimePackage = JSON.parse(fs.readFileSync(path.resolve(
+  path.dirname(require.resolve('@vizhub/runtime')), '../package.json',
+), 'utf8'));
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  define: { __VZ_RUNTIME_VERSION__: JSON.stringify(runtimePackage.version) },
   server: {
     proxy: {
       '/ws': {
@@ -11,6 +20,9 @@ export default defineConfig({
         ws: true,
       },
       '/auth': {
+        target: 'http://localhost:3030',
+      },
+      '/portable-viz': {
         target: 'http://localhost:3030',
       },
       '/workspace-conflicts': {

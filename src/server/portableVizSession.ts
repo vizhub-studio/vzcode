@@ -86,15 +86,16 @@ export async function openPortableViz(bytes: Uint8Array) {
         'This version saves edits to existing files only. Restore any added, removed or renamed files.',
       );
     }
-    const {
-      format: _format,
-      schemaVersion: _schemaVersion,
-      files: inventory,
-      ...metadata
-    } = manifest;
     return writeViz({
-      ...metadata,
-      files: inventory.map((item) => {
+      title: manifest.title,
+      entry: manifest.entry,
+      runtime: manifest.runtime,
+      dependencies: manifest.dependencies,
+      limitations: manifest.limitations,
+      ...(manifest.description === undefined ? {} : { description: manifest.description }),
+      ...(manifest.license === undefined ? {} : { license: manifest.license }),
+      ...(manifest.attribution === undefined ? {} : { attribution: manifest.attribution }),
+      files: manifest.files.map((item) => {
         const text = texts.get(item.path)!;
         const bytes = text === originalTexts.get(item.path)
           ? files.get(item.path)!

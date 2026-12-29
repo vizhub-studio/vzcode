@@ -2,14 +2,14 @@
 
 ## Build/Test Commands
 
-- **Build**: `npm run build` (builds client and server) - DO NOT RUN THIS EVER, it will crash the machine
-- **Type Check**: `npm run typecheck` (expect 0 errors) - run this instead of `npm run build` to validate changes
+- **Build**: `npm run build` (builds client and server). `npm run build-release` followed by `npm run test:package` checks the npm package as users install it.
+- **Type Check**: `npm run typecheck` (expect 0 errors)
 - **Tests**: `npm test` (all tests) or `npx vitest run test/filename.test.ts` (single test)
 - **E2E Tests**: `npm run test:e2e` runs `test/serverE2E.test.ts`, which boots a real server in-process (HTTP + ShareDB/WebSocket) against a temp workspace. The server factory lives in `src/server/createServer.ts`; the entry point `src/server/index.ts` is a thin wrapper.
 - **Browser E2E**: `npm run e2e` (Playwright) drives the real client + backend. Playwright's `webServer` starts the backend (port 3030, from `e2e/start-backend.ts`) and Vite (port 5199), and resets `e2e/.workspace` from `e2e/fixtures/workspace`. Specs are `e2e/*.e2e.ts` (Vitest ignores them). Run `npx playwright install chromium` once if browsers are missing. This is the one case where a dev server is started automatically; it is torn down when the run finishes.
 - **Lint**: `npm run lint` or `npm run lint:fix`
 - **Format**: `npm run prettier` (ALWAYS run after making a series of code changes)
-- **Dev Server**: `npm run test-interactive` (port 3030) or `npm run dev` (port 5173 with hot reload) - DO NOT RUN THIS EVER, it will crash the process, always ask for manual testing
+- **Dev Server**: `npm run test-interactive` (port 3030) or `npm run dev` (port 5173 with hot reload). Both keep running and open a browser, so run them in the background and stop them when finished.
 
 DO NOT run `git commit`, that will be done manually.
 

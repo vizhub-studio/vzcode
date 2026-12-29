@@ -230,8 +230,20 @@ The Keyboard Shortcuts panel in the editor lists additional shortcuts.
 
 ## Optional integrations
 
-To configure AI chat, copy `.env.example` to `.env` and set
-`VZCODE_EDIT_WITH_AI_API_KEY`. The optional
+VZCode needs no configuration to edit files. AI chat is hidden until you set
+an API key, such as an [OpenRouter](https://openrouter.ai) key, in the shell
+that starts VZCode:
+
+```bash
+export VZCODE_EDIT_WITH_AI_API_KEY=your_openrouter_api_key
+vzcode .
+```
+
+In a source checkout of this repository, you can instead copy `.env.example`
+to `.env` and set it there. VZCode does not read `.env` files from the
+workspace you open.
+
+The optional
 `VZCODE_EDIT_WITH_AI_MODEL_NAME` selects a model, and
 `VZCODE_EDIT_WITH_AI_BASE_URL` can point to an OpenAI-compatible endpoint.
 With an OpenRouter key, the chat composer offers the five Leaf models and
@@ -261,6 +273,14 @@ development or `npm run tauri:build` to build it. Use `vzcode --desktop`
 from the source checkout to launch a locally built binary. Desktop binaries
 are **not** included in the npm package; use the default browser mode for
 an npm installation.
+
+Changes that affect the native app are also built in CI for macOS (Apple
+Silicon and Intel), Windows x64 and Linux x64. Those bundles are unsigned,
+kept for seven days, and meant for developers checking a build, not for
+distribution. Each has a `manifest.json` with file sizes, SHA-256 hashes and,
+on Linux, the minimum glibc version. The AppImage needs FUSE 2, or start it
+with `--appimage-extract-and-run`. Windows needs WebView2. These builds don't
+connect to a workspace yet.
 
 ## Embedding the Visual Editor in a host application
 

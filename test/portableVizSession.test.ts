@@ -48,6 +48,8 @@ describe('portable document session', () => {
       const headers = { Authorization: 'Bearer ' + server.accessToken };
       expect((await fetch(base + '/portable-viz/download')).status).toBe(401);
       expect((await fetch(base + '/portable-viz/status', { headers })).ok).toBe(true);
+      expect(await (await fetch(base + '/ai-chat-models', { headers })).json())
+        .toEqual({ enabled: false, modelConfig: null });
       const doc = server.shareDBDoc;
       const next = structuredClone(doc.data);
       const id = Object.keys(next.files).find(

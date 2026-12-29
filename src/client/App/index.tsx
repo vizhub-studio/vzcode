@@ -1,5 +1,4 @@
 import { useContext, useEffect, useState } from 'react';
-import type { AIChatModelConfig } from '../../aiChatModels';
 import ShareDBClient from 'sharedb-client-browser/dist/sharedb-client-umd.cjs';
 import { json1Presence } from '../../ot';
 import { Username } from '../../types';
@@ -32,6 +31,7 @@ import { useShareDB } from './useShareDB';
 import { useESLint } from '../useESLint';
 import { enableLiveKit } from '../featureFlags';
 import { getInitialSidebarViewFromSearch } from './initialSidebarView';
+import { useAIChatAvailability } from './useAIChatAvailability';
 
 // Instantiate the Prettier worker.
 const prettierWorker = new PrettierWorker();
@@ -68,7 +68,9 @@ function App() {
   const [statusError, setStatusError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/portable-viz/status', { signal: controller.signal })
+    fetch('/portable-viz/status', {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    })
       .then((response) => {
         if (!response.ok) throw new Error('Session unavailable');
         return response.json();
@@ -77,25 +79,6 @@ function App() {
       .catch(() => { if (!controller.signal.aborted) setStatusError(true); });
     return () => controller.abort();
   }, []);
-  const [aiChatModelConfig, setAIChatModelConfig] =
-    useState<AIChatModelConfig>();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/ai-chat-models', { signal: controller.signal })
-      .then((response) =>
-        response.ok ? response.json() : null,
-      )
-      .then((config) => {
-        if (!controller.signal.aborted) {
-          setAIChatModelConfig(config ?? undefined);
-        }
-      })
-      .catch(() => {
-        // Older or unconfigured runners have no model selector.
-      });
-    return () => controller.abort();
-  }, []);
-
   const {
     shareDBDoc,
     content,
@@ -119,10 +102,8 @@ function App() {
   // Get the initial username from localStorage.
   const initialUsername: Username = useInitialUsername();
 
-  // Open the Files panel when the URL names a file.
-  const [initialSidebarView] = useState(() =>
-    getInitialSidebarViewFromSearch(window.location.search),
-  );
+  const aiChat = useAIChatAvailability();
+  const canUseAIChat = portable === null && aiChat?.enabled === true;
 
   //@ts-ignore
   const serverUrl = import.meta.env.VITE_LIVEKIT_URL; //Vite only parses VITE_ prefixed environment variables
@@ -150,9 +131,9 @@ function App() {
     <>
       <WorkspaceConflictBanner />
       <div className="app">
-        <VZLeft enableAIChat={portable === null ? undefined : false} portable={!!portable} />
+        <VZLeft enableAIChat={canUseAIChat} portable={!!portable} />
         <VZMiddle
-          enableAIChat={portable === null}
+          enableAIChat={canUseAIChat}
           aiCopilotEndpoint={
             enableCopilot ? '/ai-copilot' : null
           }
@@ -172,6 +153,11 @@ function App() {
     </>
   );
 
+  // The first view depends on this, so wait instead of switching views.
+  if (!aiChat || (portable === undefined && !statusError)) {
+    return <p role="status">Loading session…</p>;
+  }
+
   return (
     <SplitPaneResizeProvider>
       <VZCodeProvider
@@ -182,7 +168,10 @@ function App() {
         docPresence={docPresence}
         prettierWorker={prettierWorker}
         initialUsername={initialUsername}
-        initialSidebarView={initialSidebarView}
+        initialSidebarView={getInitialSidebarViewFromSearch(
+          window.location.search,
+          canUseAIChat,
+        )}
         connected={connected}
         pending={pending}
         liveKitRoomName={liveKitRoomName}
@@ -191,9 +180,9 @@ function App() {
         setLiveKitToken={setLiveKitToken}
         liveKitConnection={liveKitConnection}
         setLiveKitConnection={setLiveKitConnection}
-        aiChatEndpoint={portable === null ? '/ai-chat-message' : undefined}
+        aiChatEndpoint={canUseAIChat ? '/ai-chat-message' : undefined}
         aiChatOptions={{}}
-        aiChatModelConfig={portable === null ? aiChatModelConfig : undefined}
+        aiChatModelConfig={canUseAIChat ? aiChat.modelConfig : undefined}
       >
         {enableLiveKit && portable === null ? (
           <LiveKitRoom

@@ -1,7 +1,7 @@
-use tauri::{Manager, WindowEvent};
+use tauri::Manager;
 
 #[tauri::command]
-fn hard_reload(window: tauri::Window) {
+fn hard_reload(window: tauri::WebviewWindow) {
   window.eval("window.location.reload()").unwrap();
 }
 
@@ -31,9 +31,10 @@ pub fn run() {
         
       window.set_menu(menu)?;
       
-      window.on_menu_event(|window, event| {
+      let webview = window.clone();
+      window.on_menu_event(move |_, event| {
         if event.id() == "hard_reload" {
-          window.eval("window.location.reload()").unwrap();
+          webview.eval("window.location.reload()").unwrap();
         }
       });
 

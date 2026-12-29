@@ -14,7 +14,10 @@ import { computeInitialDocument } from './computeInitialDocument.js';
 import { handleAIAssist } from './handleAIAssist.js';
 import { handleAICopilot } from './handleAICopilot.js';
 import { handleAIChatMessage } from './handleAIChatMessage.js';
-import { getStandaloneAIChatModelConfig } from './aiChatModelConfig.js';
+import {
+  getStandaloneAIChatModelConfig,
+  isAIChatConfigured,
+} from './aiChatModelConfig.js';
 import { isDirectory } from './isDirectory.js';
 import { createToken } from './livekit.js';
 import './setupEnv.js';
@@ -725,12 +728,16 @@ export const createVZCodeServer = (
     handleAICopilot(),
   );
 
-  // The local runner advertises its model catalog only to authenticated clients.
+  // Tells authenticated clients whether AI chat can work here, and which
+  // models they may pick. Custom endpoints are enabled without a catalog.
   app.get(
     '/ai-chat-models',
     access.requireAuth,
     (_req, res) => {
-      res.json(getStandaloneAIChatModelConfig() ?? null);
+      res.json({
+        enabled: !portableViz && isAIChatConfigured(),
+        modelConfig: portableViz ? null : (getStandaloneAIChatModelConfig() ?? null),
+      });
     },
   );
 
@@ -810,6 +817,12 @@ export const createVZCodeServer = (
         client.terminate();
       }
       wss.close(() => {
+        // Closing before `listen` succeeded (such as when the port is
+        // taken) must not replace the original error with its own.
+        if (!httpServer.listening) {
+          shareDBBackend.close(() => resolve());
+          return;
+        }
         httpServer.close((error) => {
           if (error) return reject(error);
           shareDBBackend.close(() => resolve());

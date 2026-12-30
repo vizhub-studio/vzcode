@@ -90,7 +90,6 @@ shutdown. It requires npm registry access to install package dependencies.
 
 ### Portable .viz documents (first slice)
 
-Once the shared `@vizhub/viz-format` dependency is released and installed,
 `vzcode ./chart.viz` opens a validated portable document locally without
 an account. Open the Files panel, edit existing HTML/CSS/JS and local CSV
 files, then click **Save .viz copy** to download a new archive. The input
@@ -115,11 +114,8 @@ navigate its own frame; browser and OS isolation are not interchangeable.
 External dependency resolution, integrity verification during replay,
 full runtime mode coverage and browser E2E proof are follow-up work.
 
-**Development gate:** this draft consumes the named shared codec, not a
-private copy. Before merging, install the released package with its exact
-version and commit the regenerated lockfile. Do not publish or install a
-speculative version. Run the focused Vitest suite and browser verification
-with a known local CSV fixture after that dependency is available. The
+VZCode uses the published `@vizhub/viz-format` codec (1.0.0). Run the
+focused Vitest suite and browser verification with a known local CSV fixture. The
 packed CLI browser test is `e2e/portable-viz.e2e.ts`, opt in with
 `VZCODE_PACKED_E2E=1 npm run e2e -- portable-viz.e2e.ts` after building the
 current distributable. The v1 Runtime uses

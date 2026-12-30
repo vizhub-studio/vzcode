@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+}
+
+body {
+  align-items: center;
+  background: #202e46;
+  color: #fff;
+  display: flex;
+  font-family: system-ui, sans-serif;
+  justify-content: center;
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+pre {
+  background: #0f1a2c;
+  border-radius: 6px;
+  font-size: 1rem;
+  padding: 0.75rem 1rem;
+}

@@ -94,7 +94,8 @@ Once the shared `@vizhub/viz-format` dependency is released and installed,
 `vzcode ./chart.viz` opens a validated portable document locally without
 an account. Open the Files panel, edit existing HTML/CSS/JS and local CSV
 files, then click **Save .viz copy** to download a new archive. The input
-file is never overwritten. The editor session is in memory, not an extracted
+file is never overwritten. Portable archives use a root `viz.json` manifest,
+which the shared codec reads and writes. The editor session is in memory, not an extracted
 filesystem workspace; save your copy before stopping the CLI.
 
 Opening does not start Runtime, fetch authored URLs or install packages.
@@ -267,20 +268,28 @@ features:
 
 ## Desktop application
 
-The desktop wrapper uses Tauri and is experimental. With Rust and the
-platform's Tauri prerequisites installed, run `npm run tauri:dev` for
-development or `npm run tauri:build` to build it. Use `vzcode --desktop`
-from the source checkout to launch a locally built binary. Desktop binaries
-are **not** included in the npm package; use the default browser mode for
-an npm installation.
+The desktop app is an experimental native window, built with Tauri, for the
+same editor and workspace server the browser uses. It is **not** included in
+the npm package; use the default browser mode for an npm installation.
 
-Changes that affect the native app are also built in CI for macOS (Apple
-Silicon and Intel), Windows x64 and Linux x64. Those bundles are unsigned,
+With Rust and the platform's Tauri prerequisites installed, build and open it
+from a source checkout:
+
+```bash
+npm run tauri:build -- --no-bundle
+node dist/cli.js ./my-project --desktop
+```
+
+`--desktop` opens the newest native build in the checkout. Closing the window
+stops VZCode, and stopping VZCode closes the window. Opening the app without
+the CLI only shows how to start it.
+
+CI builds the native app for macOS (Apple Silicon and Intel), Windows x64 and
+Linux x64, and opens two workspaces in it on each. Those bundles are unsigned,
 kept for seven days, and meant for developers checking a build, not for
 distribution. Each has a `manifest.json` with file sizes, SHA-256 hashes and,
 on Linux, the minimum glibc version. The AppImage needs FUSE 2, or start it
-with `--appimage-extract-and-run`. Windows needs WebView2. These builds don't
-connect to a workspace yet.
+with `--appimage-extract-and-run`. Windows needs WebView2.
 
 ## Embedding the Visual Editor in a host application
 

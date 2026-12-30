@@ -376,8 +376,11 @@ export const useVZCodeState = ({
     // Send changed properties to iframe if any changes were detected
     if (Object.keys(changedProperties).length > 0) {
       try {
+        // The sandboxed preview has an opaque origin, which only the
+        // wildcard target matches.
         iframeRef.current?.contentWindow?.postMessage(
           changedProperties,
+          '*',
         );
       } catch (_error_) {
         console.error(

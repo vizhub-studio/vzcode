@@ -63,7 +63,13 @@ describe('portable document session', () => {
       const response = await fetch(base + '/portable-viz/download', { headers });
       expect(response.ok).toBe(true);
       expect(response.headers.get('content-disposition')).toContain('edited.viz');
-      const edited = await readViz(new Uint8Array(await response.arrayBuffer()));
+      const saved = new Uint8Array(await response.arrayBuffer());
+      // Read the first ZIP local header independently of the shared codec.
+      const header = new DataView(saved.buffer, saved.byteOffset, saved.byteLength);
+      expect(header.getUint32(0, true)).toBe(0x04034b50);
+      const nameLength = header.getUint16(26, true);
+      expect(new TextDecoder().decode(saved.subarray(30, 30 + nameLength))).toBe('viz.json');
+      const edited = await readViz(saved);
       const original = await readViz(bytes);
       expect(edited.manifest.title).toBe(original.manifest.title);
       expect(edited.manifest.description).toBe(original.manifest.description);

@@ -264,6 +264,45 @@ test.describe('VZCode browser end-to-end', () => {
       .toContain('pointRadius');
   });
 
+  test('keeps visualization code away from the editor and its session', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expectConnected(page);
+    const viz = page
+      .frameLocator('.right iframe')
+      .locator('#viz');
+    await expect(viz).toHaveText('initial');
+    expect(
+      await viz.evaluate(async () => {
+        const attempt = async (read: () => unknown) => {
+          try {
+            return await read();
+          } catch {
+            return 'blocked';
+          }
+        };
+        return {
+          origin: window.origin,
+          page: await attempt(() => parent.document.title),
+          session: await attempt(
+            async () =>
+              (
+                await fetch(
+                  new URL('/auth/status', document.baseURI),
+                  { credentials: 'include' },
+                )
+              ).status,
+          ),
+        };
+      }),
+    ).toEqual({
+      origin: 'null',
+      page: 'blocked',
+      session: 'blocked',
+    });
+  });
+
   test('visual color picker writes a valid color to config', async ({
     page,
   }) => {

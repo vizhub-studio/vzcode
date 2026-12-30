@@ -64,19 +64,29 @@ const PersistUsername = () => {
 
 function App() {
   // Do not mount an auto-running preview while session mode is unknown.
-  const [portable, setPortable] = useState<PortableVizInfo | null>();
+  const [portable, setPortable] =
+    useState<PortableVizInfo | null>();
   const [statusError, setStatusError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/portable-viz/status', {
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+      signal: AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(5000),
+      ]),
     })
       .then((response) => {
-        if (!response.ok) throw new Error('Session unavailable');
+        if (!response.ok)
+          throw new Error('Session unavailable');
         return response.json();
       })
-      .then((info) => { if (!controller.signal.aborted) setPortable(info); })
-      .catch(() => { if (!controller.signal.aborted) setStatusError(true); });
+      .then((info) => {
+        if (!controller.signal.aborted) setPortable(info);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setStatusError(true);
+      });
     return () => controller.abort();
   }, []);
   const {
@@ -103,7 +113,8 @@ function App() {
   const initialUsername: Username = useInitialUsername();
 
   const aiChat = useAIChatAvailability();
-  const canUseAIChat = portable === null && aiChat?.enabled === true;
+  const canUseAIChat =
+    portable === null && aiChat?.enabled === true;
 
   //@ts-ignore
   const serverUrl = import.meta.env.VITE_LIVEKIT_URL; //Vite only parses VITE_ prefixed environment variables
@@ -131,7 +142,10 @@ function App() {
     <>
       <WorkspaceConflictBanner />
       <div className="app">
-        <VZLeft enableAIChat={canUseAIChat} portable={!!portable} />
+        <VZLeft
+          enableAIChat={canUseAIChat}
+          portable={!!portable}
+        />
         <VZMiddle
           enableAIChat={canUseAIChat}
           aiCopilotEndpoint={
@@ -140,10 +154,20 @@ function App() {
           esLintSource={esLintSource}
         />
         {portable === undefined ? (
-          <p role="status">{statusError ? 'Unable to determine session mode. Preview disabled.' : 'Loading session…'}</p>
+          <p role="status">
+            {statusError
+              ? 'Unable to determine session mode. Preview disabled.'
+              : 'Loading session…'}
+          </p>
         ) : portable ? (
-          <PortableVizPanel info={portable} connected={connected} pending={pending} />
-        ) : enableRightPanel ? <VZRight /> : null}
+          <PortableVizPanel
+            info={portable}
+            connected={connected}
+            pending={pending}
+          />
+        ) : enableRightPanel ? (
+          <VZRight />
+        ) : null}
         <VZResizer side="left" />
         {enableRightPanel ? (
           <VZResizer side="right" />
@@ -180,9 +204,13 @@ function App() {
         setLiveKitToken={setLiveKitToken}
         liveKitConnection={liveKitConnection}
         setLiveKitConnection={setLiveKitConnection}
-        aiChatEndpoint={canUseAIChat ? '/ai-chat-message' : undefined}
+        aiChatEndpoint={
+          canUseAIChat ? '/ai-chat-message' : undefined
+        }
         aiChatOptions={{}}
-        aiChatModelConfig={canUseAIChat ? aiChat.modelConfig : undefined}
+        aiChatModelConfig={
+          canUseAIChat ? aiChat.modelConfig : undefined
+        }
       >
         {enableLiveKit && portable === null ? (
           <LiveKitRoom

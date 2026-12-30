@@ -222,7 +222,12 @@ export const CodeEditor = ({
         );
       }
     };
-  }, [codeEditorRef, editorCacheValue, currentEditor]);
+  }, [
+    codeEditorRef,
+    editorCacheValue,
+    currentEditor,
+    connected,
+  ]);
 
   useEffect(() => {
     if (

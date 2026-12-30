@@ -20,14 +20,20 @@ const decode = (bytes: Uint8Array) => {
     ignoreBOM: true,
   }).decode(bytes);
   if (text.includes('\0')) {
-    throw new Error('NUL is not supported in editable text');
+    throw new Error(
+      'NUL is not supported in editable text',
+    );
   }
   return text;
 };
 
 export interface PortableVizInfo {
   title: string;
-  runtime: { package: string; version: string; mode: string };
+  runtime: {
+    package: string;
+    version: string;
+    mode: string;
+  };
   externalDependencies: number;
   limitations: number;
 }
@@ -42,13 +48,21 @@ export async function openPortableViz(bytes: Uint8Array) {
   const directories = new Set<string>();
   for (const file of manifest.files) {
     if (
-      !(file.role === 'source' && sourceExtension.test(file.path)) &&
+      !(
+        file.role === 'source' &&
+        sourceExtension.test(file.path)
+      ) &&
       !(file.role === 'data' && /\.csv$/i.test(file.path))
     ) {
-      throw new Error('Unsupported portable file: ' + file.path);
+      throw new Error(
+        'Unsupported portable file: ' + file.path,
+      );
     }
     // CodeMirror edits LF text; untouched bytes are retained independently.
-    const text = decode(files.get(file.path)!).replace(/\r\n?/g, '\n');
+    const text = decode(files.get(file.path)!).replace(
+      /\r\n?/g,
+      '\n',
+    );
     originalTexts.set(file.path, text);
     initialFiles[randomId()] = { name: file.path, text };
     const segments = file.path.split('/');
@@ -72,46 +86,66 @@ export async function openPortableViz(bytes: Uint8Array) {
   async function save(current: WorkspaceFiles) {
     const entries = Object.values(current);
     const texts = new Map(
-      entries.filter((file) => file.text !== null)
+      entries
+        .filter((file) => file.text !== null)
         .map((file) => [file.name, file.text!]),
     );
     if (
       texts.size !== originalTexts.size ||
       entries.length !== Object.keys(initialFiles).length ||
-      entries.some((file) => file.text === null &&
-        !directories.has(file.name)) ||
-      [...originalTexts.keys()].some((path) => !texts.has(path))
+      entries.some(
+        (file) =>
+          file.text === null && !directories.has(file.name),
+      ) ||
+      [...originalTexts.keys()].some(
+        (path) => !texts.has(path),
+      )
     ) {
       throw new Error(
         'This version saves edits to existing files only. Restore any added, removed or renamed files.',
       );
     }
-    return writeViz({
-      title: manifest.title,
-      entry: manifest.entry,
-      runtime: manifest.runtime,
-      dependencies: manifest.dependencies,
-      limitations: manifest.limitations,
-      ...(manifest.description === undefined ? {} : { description: manifest.description }),
-      ...(manifest.license === undefined ? {} : { license: manifest.license }),
-      ...(manifest.attribution === undefined ? {} : { attribution: manifest.attribution }),
-      files: manifest.files.map((item) => {
-        const text = texts.get(item.path)!;
-        const bytes = text === originalTexts.get(item.path)
-          ? files.get(item.path)!
-          : new TextEncoder().encode(text);
-        if (decode(bytes).replace(/\r\n?/g, '\n') !== text) {
-          throw new Error('Invalid editable text: ' + item.path);
-        }
-        return {
-          path: item.path,
-          role: item.role,
-          ...(item.mediaType === undefined ? {} :
-            { mediaType: item.mediaType }),
-          bytes,
-        };
-      }),
-    }, limits);
+    return writeViz(
+      {
+        title: manifest.title,
+        entry: manifest.entry,
+        runtime: manifest.runtime,
+        dependencies: manifest.dependencies,
+        limitations: manifest.limitations,
+        ...(manifest.description === undefined
+          ? {}
+          : { description: manifest.description }),
+        ...(manifest.license === undefined
+          ? {}
+          : { license: manifest.license }),
+        ...(manifest.attribution === undefined
+          ? {}
+          : { attribution: manifest.attribution }),
+        files: manifest.files.map((item) => {
+          const text = texts.get(item.path)!;
+          const bytes =
+            text === originalTexts.get(item.path)
+              ? files.get(item.path)!
+              : new TextEncoder().encode(text);
+          if (
+            decode(bytes).replace(/\r\n?/g, '\n') !== text
+          ) {
+            throw new Error(
+              'Invalid editable text: ' + item.path,
+            );
+          }
+          return {
+            path: item.path,
+            role: item.role,
+            ...(item.mediaType === undefined
+              ? {}
+              : { mediaType: item.mediaType }),
+            bytes,
+          };
+        }),
+      },
+      limits,
+    );
   }
 
   return { initialFiles, info, save };

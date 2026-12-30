@@ -728,9 +728,13 @@ export const VZSidebar = ({
             : !connected
               ? 'Connection Lost'
               : pending
-                ? (portable ? 'Syncing edits...' : 'Saving...')
+                ? portable
+                  ? 'Syncing edits...'
+                  : 'Saving...'
                 : saved
-                  ? (portable ? 'Edits in memory' : 'Saved.')
+                  ? portable
+                    ? 'Edits in memory'
+                    : 'Saved.'
                   : 'Connected'}
           <div className="connection">
             <div

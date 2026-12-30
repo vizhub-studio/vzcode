@@ -546,7 +546,9 @@ export const createVZCodeServer = (
 
   // Invalid paths or external filesystem changes must not crash the
   // process from a delayed timer. Expose errors in logs for operators.
+  let savePending = false;
   const autoSaveSafely = () => {
+    savePending = false;
     try {
       save();
     } catch (error) {
@@ -568,6 +570,7 @@ export const createVZCodeServer = (
     } else {
       // Clear the previous timeout and set a new one to save the last change
       clearTimeout(lastChangeTimeout);
+      savePending = true;
       lastChangeTimeout = setTimeout(() => {
         autoSaveSafely();
         lastExecutedTime = now;
@@ -579,6 +582,7 @@ export const createVZCodeServer = (
   let debounceTimeout;
   function debounceSave() {
     clearTimeout(debounceTimeout);
+    savePending = true;
     debounceTimeout = setTimeout(
       autoSaveSafely,
       autoSaveDebounceTimeMS,
@@ -764,6 +768,8 @@ export const createVZCodeServer = (
       watcher?.close();
       clearInterval(interval);
       clearTimeout(changeTimer);
+      // Save edits still waiting for autosave instead of dropping them.
+      if (savePending) autoSaveSafely();
       clearTimeout(lastChangeTimeout);
       clearTimeout(debounceTimeout);
       access.close();

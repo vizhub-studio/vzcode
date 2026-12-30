@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import open from 'open';
+import {
+  findDesktopApp,
+  launchDesktopApp,
+  type DesktopApp,
+} from './desktop.js';
 import { createVZCodeServer } from './server/createServer.js';
 
 const DEFAULT_PORT = 3030;
@@ -112,25 +116,6 @@ function parseOptions(args: string[]): CLIOptions {
   return options;
 }
 
-// The npm package intentionally does not include a desktop executable.
-// This path is available only after building Tauri in a source checkout.
-function findDesktopApp(): string | null {
-  const root = path.resolve(__dirname, '..');
-  const candidates = [
-    'src-tauri/target/debug/vzcode',
-    'src-tauri/target/debug/vzcode.exe',
-    'src-tauri/target/release/vzcode',
-    'src-tauri/target/release/vzcode.exe',
-    'src-tauri/target/debug/vzcode.app/Contents/MacOS/vzcode',
-    'src-tauri/target/release/vzcode.app/Contents/MacOS/vzcode',
-  ];
-  return (
-    candidates
-      .map((candidate) => path.join(root, candidate))
-      .find((candidate) => fs.existsSync(candidate)) ?? null
-  );
-}
-
 async function main(): Promise<void> {
   const options = parseOptions(process.argv.slice(2));
   if (options.help) {
@@ -149,7 +134,7 @@ async function main(): Promise<void> {
   }
 
   const desktopBinary = options.desktop
-    ? findDesktopApp()
+    ? findDesktopApp(path.resolve(__dirname, '..'))
     : null;
   if (options.desktop && !desktopBinary) {
     throw new Error(
@@ -181,17 +166,24 @@ async function main(): Promise<void> {
   console.log('Workspace: ' + directory);
   const accessUrl =
     url + '/#vzcode-token=' + server.accessToken;
-  console.log('Editor is live at ' + accessUrl);
-  console.log(
-    'Keep this private link secret; it grants workspace editing access.',
-  );
+  if (desktopBinary) {
+    // The window gets the private link directly, so don't print it.
+    console.log('Opening the desktop window.');
+  } else {
+    console.log('Editor is live at ' + accessUrl);
+    console.log(
+      'Keep this private link secret; it grants workspace editing access.',
+    );
+  }
   console.log('Press Ctrl+C to stop VZCode.');
 
+  let desktopApp: DesktopApp | null = null;
   let closing = false;
   const shutdown = async () => {
     if (closing) return;
     closing = true;
     try {
+      await desktopApp?.stop();
       await server.close();
     } catch (error) {
       console.error('Failed to stop VZCode:', error);
@@ -202,19 +194,20 @@ async function main(): Promise<void> {
   process.once('SIGTERM', () => void shutdown());
 
   if (desktopBinary) {
-    const child = spawn(desktopBinary, [], {
+    desktopApp = launchDesktopApp({
+      executable: desktopBinary,
+      accessUrl,
       cwd: directory,
-      stdio: 'inherit',
     });
-    child.once('error', (error) => {
+    const failure = await desktopApp.exited;
+    if (failure && !closing) {
       console.error(
-        'Unable to launch the desktop app:',
-        error,
+        failure +
+          ' Omit --desktop to use the browser editor.',
       );
       process.exitCode = 1;
-      void shutdown();
-    });
-    child.once('exit', () => void shutdown());
+    }
+    await shutdown();
   } else if (options.openBrowser) {
     try {
       await open(accessUrl);

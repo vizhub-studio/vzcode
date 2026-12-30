@@ -9,6 +9,7 @@
 *.icns
 *.rs
 *.toml
+*.plist
 *.lock
 package-lock.json
 dist

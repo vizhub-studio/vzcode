@@ -1,6 +1,6 @@
 # Distribute VZCode desktop without changing the default editor
 
-**Decision:** `npm install -g vzcode; vzcode .` continues to open the browser editor. A user who explicitly runs `vzcode . --desktop` should eventually get a native window on a supported machine, without installing Rust, building VZCode, or signing into VizHub. Browser and desktop must open the *same workspace* using the same editing and persistence code. The first implementation PR proves we can build native bundles in CI; it does **not** make them available to customers.
+**Decision:** `npm install -g vzcode; vzcode .` continues to open the browser editor. A user who explicitly runs `vzcode . --desktop` should eventually get a native window on a supported machine, without installing Rust, building VZCode, or signing into VizHub. Browser and desktop must open the _same workspace_ using the same editing and persistence code. The first implementation PR proves we can build native bundles in CI; it does **not** make them available to customers.
 
 ## Starting point
 
@@ -14,23 +14,23 @@ Reviewed [main at 591d971](https://github.com/vizhub-studio/vzcode/tree/591d9714
 
 ## Implementation order
 
-| Slice | Depends on | What proves it works |
-| --- | --- | --- |
-| T1. Official native build CI | Nothing | Downloadable test bundles for macOS, Windows and Linux without publishing |
-| T2. Authenticated workspace in a native window | T1 for matrix verification | Packaged shell opens the requested workspace, edits persist, preview stays isolated, both processes exit cleanly |
-| T3. Versioned, trusted release artifacts | T1 for dry runs; T2 for customer artifacts | A protected release matches the npm version and passes OS trust checks |
-| T4. Packaged CLI desktop launch | T2 and T3 artifact contract; mock in parallel | Clean global npm install + explicit desktop flag works without a compiler |
-| T5. Clean-machine qualification and user docs | T1–T4; #1262 only for archive claim | Each advertised target passes first run, repeat run, save and shutdown; publish a support matrix |
+| Slice                                          | Depends on                                    | What proves it works                                                                                             |
+| ---------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| T1. Official native build CI                   | Nothing                                       | Downloadable test bundles for macOS, Windows and Linux without publishing                                        |
+| T2. Authenticated workspace in a native window | T1 for matrix verification                    | Packaged shell opens the requested workspace, edits persist, preview stays isolated, both processes exit cleanly |
+| T3. Versioned, trusted release artifacts       | T1 for dry runs; T2 for customer artifacts    | A protected release matches the npm version and passes OS trust checks                                           |
+| T4. Packaged CLI desktop launch                | T2 and T3 artifact contract; mock in parallel | Clean global npm install + explicit desktop flag works without a compiler                                        |
+| T5. Clean-machine qualification and user docs  | T1–T4; #1262 only for archive claim           | Each advertised target passes first run, repeat run, save and shutdown; publish a support matrix                 |
 
 ### T1: Add the official Tauri build to CI (next PR)
 
 Add a sibling desktop workflow, not a replacement for existing CI. Use the official [Tauri GitHub Action](https://v2.tauri.app/distribute/pipelines/github/) pinned to a reviewed release commit, **in build-only mode**, omitting release ID/name/tag and publishing parameters. Trigger on PRs touching the workflow, native app, build inputs, frontend, manifests or locks, on matching main pushes, and manually. Don't make a path-filtered workflow a required gate for unrelated PRs. Use read-only repository permissions, normal pull-request events, and no signing, notarization, npm or release credentials.
 
-| Build target | Runner and setup | Evidence |
-| --- | --- | --- |
-| macOS Intel + Apple Silicon | Supported macOS/Xcode runner with both Rust targets; build x86_64 and aarch64 separately, or a tested universal bundle | Compressed .app for each architecture (or universal); verify executable architectures and bundle layout |
-| Windows x64 | Windows x64 runner with MSVC/build tools, selected Tauri bundler and WebView2 prerequisites | x64 installer (e.g. NSIS) plus launchable shell and required resources |
-| Linux x64 | Pin a supported Ubuntu baseline (start with 22.04 if supported by the locks); install WebKitGTK 4.1 dev packages, appindicator, librsvg, patchelf and xdg-utils per the official recipe | AppImage, target architecture, documented minimum glibc/system requirements |
+| Build target                | Runner and setup                                                                                                                                                                        | Evidence                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| macOS Intel + Apple Silicon | Supported macOS/Xcode runner with both Rust targets; build x86_64 and aarch64 separately, or a tested universal bundle                                                                  | Compressed .app for each architecture (or universal); verify executable architectures and bundle layout |
+| Windows x64                 | Windows x64 runner with MSVC/build tools, selected Tauri bundler and WebView2 prerequisites                                                                                             | x64 installer (e.g. NSIS) plus launchable shell and required resources                                  |
+| Linux x64                   | Pin a supported Ubuntu baseline (start with 22.04 if supported by the locks); install WebKitGTK 4.1 dev packages, appindicator, librsvg, patchelf and xdg-utils per the official recipe | AppImage, target architecture, documented minimum glibc/system requirements                             |
 
 Use the repository's Node version, `npm ci`, a pinned compatible Rust toolchain and locked Cargo dependencies. Cache dependencies by lockfile/OS/architecture; don't reuse unsigned PR artifacts for releases. Set per-job timeouts (start at 45 minutes), cancel superseded PR runs and allow other platforms to finish if one fails. Verify the icon files, frontend assets and bundle entry point actually exist. Package bundles so executable permissions survive the artifact transfer. Upload distinct short-lived CI artifacts keyed by target and commit, recording file sizes and SHA-256 hashes. Fail if any expected file is absent. A target that cannot build is a reported blocker, not a silently skipped success.
 

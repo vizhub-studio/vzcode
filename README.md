@@ -88,6 +88,40 @@ The package smoke test installs the tarball into a temporary directory and
 checks HTTP assets, ShareDB/WebSocket editing, disk persistence, and
 shutdown. It requires npm registry access to install package dependencies.
 
+### Portable .viz documents (first slice)
+
+`vzcode ./chart.viz` opens a validated portable document locally without
+an account. Open the Files panel, edit existing HTML/CSS/JS and local CSV
+files, then click **Save .viz copy** to download a new archive. The input
+file is never overwritten. Portable archives use a root `viz.json` manifest,
+which the shared codec reads and writes. The editor session is in memory, not an extracted
+filesystem workspace; save your copy before stopping the CLI.
+
+Opening does not start Runtime, fetch authored URLs or install packages.
+The preview is deliberately separate and requires **Preview explicitly**,
+a browser supporting credentialless iframes, the exact bundled Runtime version,
+and the supported v1 HTML mode without external dependencies or limitations.
+Other compatible text archives remain editable even when preview is blocked.
+The first slice rejects binary or unsupported text files, preserves
+unmodified source/CSV bytes and supported metadata, and refuses to save
+added, removed or renamed paths. Edits to files with CRLF line endings use
+LF on save; unchanged files retain original bytes.
+
+This is an editor, not a general untrusted-code execution environment.
+The preview uses opaque sandboxed credentials, restrictive resource CSP and
+no host resolvers. Arbitrary code explicitly previewed may still attempt to
+navigate its own frame; browser and OS isolation are not interchangeable.
+External dependency resolution, integrity verification during replay,
+full runtime mode coverage and browser E2E proof are follow-up work.
+
+VZCode uses the published `@vizhub/viz-format` codec (1.0.0). Run the
+focused Vitest suite and browser verification with a known local CSV fixture. The
+packed CLI browser test is `e2e/portable-viz.e2e.ts`, opt in with
+`VZCODE_PACKED_E2E=1 npm run e2e -- portable-viz.e2e.ts` after building the
+current distributable. The v1 Runtime uses
+Magic Sandbox to inline non-HTML files and intercept local fetch requests;
+the browser test verifies nested CSV access and no external network request.
+
 ## Development
 
 - **Backlog & Issues**: Use the [repository issue tracker](https://github.com/vizhub-studio/vzcode/issues) and [pull requests](https://github.com/vizhub-studio/vzcode/pulls). Historical organization project-board links are not the maintained onboarding entry point.

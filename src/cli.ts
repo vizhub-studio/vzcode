@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import open from 'open';
@@ -28,7 +29,7 @@ type CLIOptions = {
 const usage = [
   'VZCode - Multiplayer Code Editor',
   '',
-  'Usage: vzcode [directory] [options]',
+  'Usage: vzcode [directory | document.viz] [options]',
   '',
   'Starts the browser editor for a local workspace (defaults to ".").',
   '',
@@ -43,6 +44,7 @@ const usage = [
   'Examples:',
   '  vzcode .',
   '  vzcode ./my-project --port=4000',
+  '  vzcode ./chart.viz',
   '  vzcode --no-open',
   '',
   'VZCode listens on 127.0.0.1 only. Do not expose its unauthenticated',
@@ -123,14 +125,32 @@ async function main(): Promise<void> {
     return;
   }
 
-  const directory = path.resolve(options.directory);
-  if (
-    !fs.existsSync(directory) ||
-    !fs.statSync(directory).isDirectory()
-  ) {
-    throw new Error(
-      'Workspace is not a directory: ' + directory,
-    );
+  const target = path.resolve(options.directory);
+  if (!fs.existsSync(target)) {
+    throw new Error('Workspace is not a directory or .viz file: ' + target);
+  }
+  const stat = fs.statSync(target);
+  let directory = target;
+  let portableViz: import('./server/portableVizSession.js').PortableVizSession | undefined;
+  let scratch: string | undefined;
+  if (stat.isFile() && /\.viz$/i.test(target)) {
+    if (options.desktop) {
+      throw new Error('Portable .viz is available in browser mode only');
+    }
+    const { openPortableViz, PORTABLE_MAX_BYTES } =
+      await import('./server/portableVizSession.js');
+    if (stat.size > PORTABLE_MAX_BYTES) {
+      throw new Error('Portable .viz file exceeds the local size limit');
+    }
+    portableViz = await openPortableViz(fs.readFileSync(target));
+    // Empty confinement root only; archive payload stays in memory.
+    scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'vzcode-viz-'));
+    directory = scratch;
+    process.once('exit', () => fs.rmSync(scratch!, {
+      recursive: true, force: true,
+    }));
+  } else if (!stat.isDirectory()) {
+    throw new Error('Expected a workspace directory or .viz file: ' + target);
   }
 
   const desktopBinary = options.desktop
@@ -143,7 +163,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const server = createVZCodeServer({ cwd: directory });
+  const server = createVZCodeServer({ cwd: directory, portableViz });
   await server.ready;
   let actualPort: number;
   try {
@@ -163,9 +183,9 @@ async function main(): Promise<void> {
   }
 
   const url = 'http://' + HOST + ':' + actualPort;
-  console.log('Workspace: ' + directory);
+  console.log('Workspace: ' + target);
   const accessUrl =
-    url + '/#vzcode-token=' + server.accessToken;
+    url + (portableViz ? '/?file=index.html' : '/') + '#vzcode-token=' + server.accessToken;
   if (desktopBinary) {
     // The window gets the private link directly, so don't print it.
     console.log('Opening the desktop window.');
@@ -185,6 +205,7 @@ async function main(): Promise<void> {
     try {
       await desktopApp?.stop();
       await server.close();
+      if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
     } catch (error) {
       console.error('Failed to stop VZCode:', error);
       process.exitCode = 1;

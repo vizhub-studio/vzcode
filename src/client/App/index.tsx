@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import ShareDBClient from 'sharedb-client-browser/dist/sharedb-client-umd.cjs';
 import { json1Presence } from '../../ot';
 import { Username } from '../../types';
@@ -19,6 +19,8 @@ import { VZLeft } from '../VZLeft';
 import { VZMiddle } from '../VZMiddle';
 import { VZResizer } from '../VZResizer';
 import { VZRight } from '../VZRight';
+import { PortableVizPanel } from '../PortableVizPanel';
+import type { PortableVizInfo } from '../../server/portableVizSession.js';
 import { WorkspaceConflictBanner } from '../WorkspaceConflictBanner';
 import {
   useInitialUsername,
@@ -61,6 +63,22 @@ const PersistUsername = () => {
 };
 
 function App() {
+  // Do not mount an auto-running preview while session mode is unknown.
+  const [portable, setPortable] = useState<PortableVizInfo | null>();
+  const [statusError, setStatusError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/portable-viz/status', {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error('Session unavailable');
+        return response.json();
+      })
+      .then((info) => { if (!controller.signal.aborted) setPortable(info); })
+      .catch(() => { if (!controller.signal.aborted) setStatusError(true); });
+    return () => controller.abort();
+  }, []);
   const {
     shareDBDoc,
     content,
@@ -85,6 +103,7 @@ function App() {
   const initialUsername: Username = useInitialUsername();
 
   const aiChat = useAIChatAvailability();
+  const canUseAIChat = portable === null && aiChat?.enabled === true;
 
   //@ts-ignore
   const serverUrl = import.meta.env.VITE_LIVEKIT_URL; //Vite only parses VITE_ prefixed environment variables
@@ -112,15 +131,19 @@ function App() {
     <>
       <WorkspaceConflictBanner />
       <div className="app">
-        <VZLeft enableAIChat={aiChat?.enabled} />
+        <VZLeft enableAIChat={canUseAIChat} portable={!!portable} />
         <VZMiddle
-          enableAIChat={aiChat?.enabled}
+          enableAIChat={canUseAIChat}
           aiCopilotEndpoint={
             enableCopilot ? '/ai-copilot' : null
           }
           esLintSource={esLintSource}
         />
-        {enableRightPanel ? <VZRight /> : null}
+        {portable === undefined ? (
+          <p role="status">{statusError ? 'Unable to determine session mode. Preview disabled.' : 'Loading session…'}</p>
+        ) : portable ? (
+          <PortableVizPanel info={portable} connected={connected} pending={pending} />
+        ) : enableRightPanel ? <VZRight /> : null}
         <VZResizer side="left" />
         {enableRightPanel ? (
           <VZResizer side="right" />
@@ -131,7 +154,9 @@ function App() {
   );
 
   // The first view depends on this, so wait instead of switching views.
-  if (!aiChat) return null;
+  if (!aiChat || (portable === undefined && !statusError)) {
+    return <p role="status">Loading session…</p>;
+  }
 
   return (
     <SplitPaneResizeProvider>
@@ -145,7 +170,7 @@ function App() {
         initialUsername={initialUsername}
         initialSidebarView={getInitialSidebarViewFromSearch(
           window.location.search,
-          aiChat.enabled,
+          canUseAIChat,
         )}
         connected={connected}
         pending={pending}
@@ -155,11 +180,11 @@ function App() {
         setLiveKitToken={setLiveKitToken}
         liveKitConnection={liveKitConnection}
         setLiveKitConnection={setLiveKitConnection}
-        aiChatEndpoint="/ai-chat-message"
+        aiChatEndpoint={canUseAIChat ? '/ai-chat-message' : undefined}
         aiChatOptions={{}}
-        aiChatModelConfig={aiChat.modelConfig}
+        aiChatModelConfig={canUseAIChat ? aiChat.modelConfig : undefined}
       >
-        {enableLiveKit ? (
+        {enableLiveKit && portable === null ? (
           <LiveKitRoom
             audio={true}
             token={liveKitToken}

@@ -21,6 +21,7 @@ import {
 import { isDirectory } from './isDirectory.js';
 import { createToken } from './livekit.js';
 import './setupEnv.js';
+import type { PortableVizSession } from './portableVizSession.js';
 import { diff } from '../ot.js';
 import {
   copyFiles,
@@ -47,6 +48,8 @@ const isImageFile = (fileName) => {
 };
 
 export interface CreateVZCodeServerOptions {
+  /** Validated archive session (never writes the workspace). */
+  portableViz?: PortableVizSession;
   /** Workspace root whose files are loaded and auto-saved. */
   cwd?: string;
   /**
@@ -103,8 +106,9 @@ export const createVZCodeServer = (
   options: CreateVZCodeServerOptions = {},
 ): VZCodeServer => {
   const cwd = options.cwd ?? process.cwd();
-  const autoSave = options.autoSave ?? true;
-  const watchFiles = options.watchFiles ?? autoSave;
+  const portableViz = options.portableViz;
+  const autoSave = !portableViz && (options.autoSave ?? true);
+  const watchFiles = !portableViz && (options.watchFiles ?? autoSave);
   const scanIntervalMS = options.scanIntervalMS ?? 1500;
   const workspace = createWorkspacePathResolver(cwd);
   const access = createAccessControl(options.accessToken);
@@ -125,9 +129,9 @@ export const createVZCodeServer = (
       : options.serveStaticDir;
 
   const initialDocument = {
-    ...computeInitialDocument({
-      fullPath: workspace.root,
-    }),
+    ...(portableViz
+      ? { files: portableViz.initialFiles }
+      : computeInitialDocument({ fullPath: workspace.root })),
     workspaceConflicts: [] as string[],
   };
   workspace.validateFiles(initialDocument.files);
@@ -138,6 +142,26 @@ export const createVZCodeServer = (
 
   const app = express();
   access.install(app);
+  // Local-only mode: the editor and its workers cannot fetch external
+  // resources (including optional editor fonts and CDN type definitions).
+  if (portableViz) {
+    app.use((_req, res, next) => {
+      res.setHeader('Content-Security-Policy',
+        "default-src 'self' blob: data:; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; " +
+        "style-src 'self' 'unsafe-inline' blob: data:; " +
+        "connect-src 'self' ws://127.0.0.1:* blob: data:; " +
+        "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; " +
+        "form-action 'none'; frame-src 'self' blob: data:");
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      next();
+    });
+    // Do not let a portable session send source to configured providers.
+    app.use(['/ai-assist', '/ai-copilot', '/ai-chat-message',
+      '/livekit-token'], (_req, res) => {
+      res.status(403).json({ error: 'Disabled in portable .viz mode' });
+    });
+  }
 
   // Use ShareDB over WebSocket
   const shareDBBackend = new ShareDB({
@@ -225,7 +249,7 @@ export const createVZCodeServer = (
     files: copyFiles(initialDocument.files),
   };
   let identities: Record<string, string | undefined> = {};
-  const initialDisk = readWorkspaceDisk(workspace.root);
+  const initialDisk = portableViz ? new Map() : readWorkspaceDisk(workspace.root);
   for (const [id, file] of Object.entries(
     previousDocument.files,
   )) {
@@ -241,6 +265,7 @@ export const createVZCodeServer = (
 
   // Saves the files that changed.
   const save = () => {
+    if (portableViz) throw new Error('Use Save .viz copy for a portable session');
     const currentDocument: { files: WorkspaceFiles } =
       shareDBDoc.data;
     if (conflictNames.length) {
@@ -410,6 +435,7 @@ export const createVZCodeServer = (
 
   /** Serialized rescans avoid overlapping external imports. */
   const syncFromDisk = (): Promise<void> => {
+    if (portableViz) return Promise.resolve();
     if (runningSync) return runningSync;
     if (closing) return Promise.resolve();
     const scan = async () => {
@@ -645,6 +671,26 @@ export const createVZCodeServer = (
     );
   });
 
+  app.get('/portable-viz/status', access.requireAuth, (_req, res) => {
+    res.json(portableViz?.info ?? null);
+  });
+  app.get('/portable-viz/download', access.requireAuth, async (_req, res) => {
+    if (!portableViz) {
+      res.status(404).json({ error: 'Not a portable .viz session' });
+      return;
+    }
+    try {
+      await ready;
+      const bytes = await portableViz.save(copyFiles(shareDBDoc.data.files));
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="edited.viz"');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(Buffer.from(bytes));
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
   // Conflict decisions are explicit, authenticated user actions.
   app.post(
     '/workspace-conflicts/resolve',
@@ -693,9 +739,8 @@ export const createVZCodeServer = (
     access.requireAuth,
     (_req, res) => {
       res.json({
-        enabled: isAIChatConfigured(),
-        modelConfig:
-          getStandaloneAIChatModelConfig() ?? null,
+        enabled: !portableViz && isAIChatConfigured(),
+        modelConfig: portableViz ? null : (getStandaloneAIChatModelConfig() ?? null),
       });
     },
   );

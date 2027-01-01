@@ -90,6 +90,8 @@ shutdown. It requires npm registry access to install package dependencies.
 
 ### Portable .viz documents (first slice)
 
+For a local, editor-free preview of a supported archive, see the [standalone .viz dev server](packages/viz-dev-server/README.md).
+
 `vzcode ./chart.viz` opens a validated portable document locally without
 an account. Open the Files panel, edit existing HTML/CSS/JS and local CSV
 files, then click **Save .viz copy** to download a new archive. The input

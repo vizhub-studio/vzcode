@@ -45,6 +45,9 @@ jobs:
       - name: Run unit and CLI tests
         run: npm test -- --exclude test/serverE2E.test.ts
 
+      - name: Test standalone .viz server
+        run: npm run test:viz-dev
+
       - name: Run server end-to-end tests
         run: npm run test:e2e
 

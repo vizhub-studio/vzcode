@@ -9,10 +9,13 @@
   },
   "files": [
     "dist/**",
-    "src/**"
+    "src/**",
+    "packages/viz-dev-server/policy.mjs"
   ],
   "scripts": {
     "test": "vitest run",
+    "viz:dev": "node packages/viz-dev-server/cli.mjs",
+    "test:viz-dev": "node --test packages/viz-dev-server/check.mjs",
     "test:e2e": "vitest run test/serverE2E.test.ts",
     "e2e": "playwright test",
     "e2e:headed": "playwright test --headed",

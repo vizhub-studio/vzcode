@@ -1,0 +1,22 @@
+{
+  "name": "@vizhub/dev-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only localhost preview for supported portable .viz archives",
+  "license": "MIT",
+  "bin": {
+    "viz-dev": "./cli.mjs"
+  },
+  "exports": "./server.mjs",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "test": "node --test check.mjs"
+  },
+  "dependencies": {
+    "@vizhub/runtime": "5.5.0",
+    "@vizhub/viz-format": "1.0.0"
+  }
+}
